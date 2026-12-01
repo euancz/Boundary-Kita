@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import PageLayout from "../components/PageLayout";
@@ -11,6 +12,7 @@ export default function JeepneyRoutes() {
   const routes = useResource("routes/");
   const units = useResource("jeepneys/");
   const action = useAction();
+  const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null);
 
   function save(body) {
@@ -38,7 +40,7 @@ export default function JeepneyRoutes() {
   }
 
   function remove(route) {
-    if (!window.confirm("Remove route " + route.name + "?")) return;
+    setSelected(null);
     action.run(async () => {
       await api("routes/" + route.id + "/", { method: "DELETE" });
       setEditing(null);
@@ -68,7 +70,7 @@ export default function JeepneyRoutes() {
           <div className="record-actions">
             <RecordActions label={route.name}>
               <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(route)}>Edit</button>
-              <button className="btn btn-red" disabled={action.busy} onClick={() => remove(route)}>Remove</button>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => setSelected(route)}>Remove</button>
             </RecordActions>
           </div>
         </article>
@@ -85,6 +87,12 @@ export default function JeepneyRoutes() {
           </Field>
           <button className="btn btn-navy" disabled={action.busy}>Assign route</button>
         </form>
+      )}
+      {selected && (
+        <ConfirmationModal title={`Remove ${selected.name}?`} confirmLabel="Remove route" destructive
+          onCancel={() => setSelected(null)} onConfirm={() => remove(selected)}>
+          This will remove the route from the fleet.
+        </ConfirmationModal>
       )}
     </PageLayout>
   );

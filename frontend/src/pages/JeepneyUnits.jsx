@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import PageLayout from "../components/PageLayout";
@@ -12,6 +13,7 @@ export default function JeepneyUnits() {
   const units = useResource("jeepneys/");
   const routes = useResource("routes/");
   const action = useAction();
+  const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null);
 
   function save(event) {
@@ -28,7 +30,7 @@ export default function JeepneyUnits() {
   }
 
   function archive(unit) {
-    if (!window.confirm("Archive unit " + unit.unit_no + "? Existing records will be kept.")) return;
+    setSelected(null);
     action.run(async () => {
       await api("jeepneys/" + unit.id + "/", { method: "DELETE" });
       setEditing(null);
@@ -81,11 +83,17 @@ export default function JeepneyUnits() {
             )}>{unit.status}</span>
             <RecordActions label={unit.unit_no}>
               <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(unit)}>Edit</button>
-              <button className="btn btn-red" disabled={action.busy} onClick={() => archive(unit)}>Archive</button>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => setSelected(unit)}>Archive</button>
             </RecordActions>
           </div>
         </article>
       ))}
+      {selected && (
+        <ConfirmationModal title={`Archive unit ${selected.unit_no}?`} confirmLabel="Archive unit" destructive
+          onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>
+          Existing records for this jeepney will be kept.
+        </ConfirmationModal>
+      )}
     </PageLayout>
   );
 }

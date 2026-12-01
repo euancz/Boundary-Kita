@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageLayout from "../components/PageLayout";
@@ -11,6 +12,7 @@ export default function BoundaryRecords() {
   const drivers = useResource("drivers/");
   const units = useResource("jeepneys/");
   const action = useAction();
+  const [selected, setSelected] = useState(null);
   const [filters, setFilters] = useSearchParams();
   const status = filters.get("status");
   const [day, setDay] = useState(todayInManila);
@@ -43,7 +45,7 @@ export default function BoundaryRecords() {
   }
 
   function pay(record) {
-    if (!window.confirm("Record payment of " + pesos(record.amount) + " for unit " + record.unit_no + "?")) return;
+    setSelected(null);
     action.run(async () => {
       await api("boundaries/" + record.id + "/pay/", { method: "POST" });
       records.reload();
@@ -104,7 +106,7 @@ export default function BoundaryRecords() {
               {record.paid_at ? "Paid" : "Unpaid"}
             </span>
             {!record.paid_at && (
-              <button className="btn btn-navy" onClick={() => pay(record)} disabled={action.busy}>Record payment</button>
+              <button className="btn btn-navy" onClick={() => setSelected(record)} disabled={action.busy}>Record payment</button>
             )}
           </div>
         </article>
@@ -114,6 +116,12 @@ export default function BoundaryRecords() {
           <p>Total collected {pesos(totals.paid / 100)}</p>
           <p>Total unpaid {pesos(totals.unpaid / 100)}</p>
         </div>
+      )}
+      {selected && (
+        <ConfirmationModal title={"Record boundary payment?"} confirmLabel="Record payment"
+          onCancel={() => setSelected(null)} onConfirm={() => pay(selected)}>
+          Mark {pesos(selected.amount)} for unit {selected.unit_no} as paid.
+        </ConfirmationModal>
       )}
     </PageLayout>
   );

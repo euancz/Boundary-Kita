@@ -54,6 +54,20 @@
 .login-brand { justify-content: space-between; }
 :is(.btn, .theme-toggle, .record-more, .gps-refresh, .gps-center-btn):active:not(:disabled) { transform: translateY(1px); }
 .app-shell { display: flex; min-height: 100dvh; }
+.confirmation-modal {
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(20px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  box-shadow: 0 16px 52px #07162738;
+}
+.confirmation-modal::backdrop { background: #09172894; }
+.confirmation-modal h2 { margin: 0; font-size: 1.2rem; }
+.confirmation-modal p { margin: 10px 0 24px; color: var(--muted); line-height: 1.5; }
+.confirmation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .loading-skeleton { display: grid; gap: 8px; position: relative; }
 .skeleton-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skeleton-item { display: grid; gap: 10px; padding: 17px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }

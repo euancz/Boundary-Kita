@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -21,13 +22,14 @@ export default function DriverProfiles() {
   const [invite, setInvite] = useState(null);
   const drivers = useResource("drivers/");
   const action = useAction();
+  const [selected, setSelected] = useState(null);
   const query = search.trim().toLowerCase();
   const filtered = (drivers.data || []).filter((driver) =>
     [driver.name, driver.license, driver.unit_no].some((value) => value?.toLowerCase().includes(query))
   );
 
   function archive(driver) {
-    if (!window.confirm("Archive " + driver.name + "? Existing records will be kept.")) return;
+    setSelected(null);
     action.run(async () => {
       await api("drivers/" + driver.id + "/", { method: "DELETE" });
       drivers.reload();
@@ -68,11 +70,17 @@ export default function DriverProfiles() {
                 const result = await api("drivers/" + driver.id + "/invitation/", { method: "POST" });
                 setInvite({ name: driver.name, url: window.location.origin + "/register#invite=" + encodeURIComponent(result.invitation) });
               })}>Invite driver</button>
-              <button className="btn btn-red" disabled={action.busy} onClick={() => archive(driver)}>Archive</button>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => setSelected(driver)}>Archive</button>
             </RecordActions>
           </div>
         </article>
       ))}
+      {selected && (
+        <ConfirmationModal title={`Archive ${selected.name}?`} confirmLabel="Archive driver" destructive
+          onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>
+          Existing records for this driver will be kept.
+        </ConfirmationModal>
+      )}
     </PageLayout>
   );
 }
