@@ -5,11 +5,12 @@ import secrets
 
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Jeepney, GPSLog
+from .models import BorrowRequest, Jeepney, GPSLog
 from .driver_portal import is_driver
 
 @require_GET
@@ -27,6 +28,29 @@ def latest_location(request):
         except (TypeError, ValueError):
             return JsonResponse({"error": "Invalid jeepney ID"}, status=400)
         logs = logs.filter(jeepney_id=unit_id)
+    return location_response(logs)
+
+
+@require_GET
+@never_cache
+def driver_location(request):
+    if not is_driver(request.user) or request.user.driveraccount.driver.archived:
+        return JsonResponse({"error": "Active driver account required."}, status=403)
+    driver = request.user.driveraccount.driver
+    try:
+        unit_id = parse_jeepney_id(request.GET.get("jeepney_id"))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Choose a jeepney."}, status=400)
+    logs = GPSLog.objects.select_related("jeepney").filter(jeepney_id=unit_id, jeepney__archived=False)
+    if unit_id != driver.jeepney_id:
+        today = timezone.localdate()
+        if not driver.borrowrequest_set.filter(jeepney_id=unit_id, date=today, status=BorrowRequest.Status.APPROVED).exists():
+            return JsonResponse({"error": "GPS is available for assigned or approved jeepneys."}, status=403)
+        logs = logs.filter(recorded_at__date=today)
+    return location_response(logs)
+
+
+def location_response(logs):
     gps = logs.order_by(
         "-recorded_at", "-id"
     ).first()

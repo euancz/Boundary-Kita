@@ -73,6 +73,11 @@
 .driver-workspace > h1 { margin-block: 32px 20px; letter-spacing: -.04em; }
 .driver-section { padding: clamp(16px, 3vw, 24px); margin-block: 16px; }
 .driver-balance { font-size: 2rem; font-weight: 700; margin: 12px 0; }
+.driver-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+.driver-metrics a { display: grid; gap: 10px; text-decoration: none; }
+.driver-metrics span { font-size: .85rem; }
+.driver-metrics strong { font-size: 1.7rem; }
+.driver-metrics .featured-metric { color: white; }
 .driver-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-block: 12px; overflow-wrap: anywhere; }
 .driver-line p { color: var(--muted); margin: 4px 0 0; font-size: .88rem; }
 

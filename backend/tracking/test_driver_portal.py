@@ -8,7 +8,7 @@ from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 
-from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, Jeepney
+from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, GPSLog, Jeepney
 
 
 @override_settings(SUPABASE_URL="")
@@ -54,7 +54,14 @@ class DriverPortalTests(TestCase):
         self.assertEqual((borrow.driver_id, borrow.status), (driver.pk, "pending"))
         operator = APIClient()
         operator.force_login(get_user_model().objects.create_user("operator"))
+        gps_url = f"/api/driver/location/?jeepney_id={unit.pk}"
+        self.assertEqual(client.get(gps_url).status_code, 403)
+        self.assertTrue(client.get("/api/driver/map/").json()["units"])
         operator.post(f"/api/requests/{borrow.pk}/decision/", {"status": "approved"}, format="json")
+        GPSLog.objects.create(jeepney=unit, latitude=15, longitude=120, speed=0)
+        self.assertEqual(client.get(gps_url).json()["jeepney"], unit.unit_no)
+        self.assertEqual(client.get(f"/api/driver/location/?jeepney_id={second.pk}").status_code, 403)
+        self.assertNotIn(unit.pk, [item["id"] for item in client.get(url).json()["units"]])
         operator.post(f"/api/boundaries/{data['unpaid'][0]['id']}/pay/")
         data = client.get(url).json()
         self.assertEqual(data["balance"], "0")

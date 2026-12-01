@@ -66,29 +66,36 @@ function MapController({ position, centerRequest, route, trip, unit }) {
   return null;
 }
 
-export default function LiveTracking() {
-  const units = useResource("jeepneys/");
-  const routes = useResource("routes/");
-  const [unitId, setUnitId] = useState("");
+export default function LiveTracking({ driverView = false }) {
+  const units = useResource(driverView ? null : "jeepneys/");
+  const routes = useResource(driverView ? null : "routes/");
+  const catalog = useResource(driverView ? "driver/map/" : null);
+  const options = driverView ? catalog.data?.units : units.data;
+  const [chosen, setChosen] = useState("");
+  const unitId = chosen || (driverView ? String((options?.find(unit => unit.trackable) || options?.[0])?.id ?? "") : "");
+  const selected = options?.find(unit => String(unit.id) === unitId);
+  const preview = driverView && !selected?.trackable;
   return (
     <PageLayout title="Live GPS Map" description="Track a jeepney along its assigned route">
-      <RecordsFeedback resources={[units, routes]} layout="details" />
-      {units.data?.length > 0 && (
+      <RecordsFeedback resources={driverView ? [catalog] : [units, routes]} layout="details" />
+      {options?.length > 0 && (
         <div className="toolbar">
           <Field label="Jeepney">
-            <select value={unitId} onChange={(event) => setUnitId(event.target.value)}>
-              <option value="">Latest fleet report</option>
-              {units.data.map((unit) => <option key={unit.id} value={unit.id}>Unit {unit.unit_no}</option>)}
+            <select value={unitId} onChange={(event) => setChosen(event.target.value)}>
+              {!driverView && <option value="">Latest fleet report</option>}
+              {options.map((unit) => <option key={unit.id} value={unit.id}>Unit {unit.unit_no}</option>)}
             </select>
           </Field>
         </div>
       )}
-      <TrackingPanel key={unitId} unitId={unitId} units={units.data} routes={routes.data} />
+      {(!driverView || catalog.data) && <TrackingPanel key={unitId} unitId={unitId} units={options}
+        routes={driverView ? catalog.data.routes : routes.data} preview={preview}
+        endpoint={driverView ? "driver/location/" : "tracking/latest/"} />}
     </PageLayout>
   );
 }
 
-function TrackingPanel({ unitId, units, routes }) {
+function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
   const [location, setLocation] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -97,8 +104,9 @@ function TrackingPanel({ unitId, units, routes }) {
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+    if (preview) return;
     const controller = new AbortController();
-    const path = "tracking/latest/" + (unitId ? "?jeepney_id=" + encodeURIComponent(unitId) : "");
+    const path = endpoint + (unitId ? "?jeepney_id=" + encodeURIComponent(unitId) : "");
     let nextCheck;
 
     async function fetchLocation() {
@@ -133,7 +141,7 @@ function TrackingPanel({ unitId, units, routes }) {
       controller.abort();
       clearTimeout(nextCheck);
     };
-  }, [unitId, revision]);
+  }, [unitId, revision, preview, endpoint]);
 
   const position = location
     ? [Number(location.latitude), Number(location.longitude)]
@@ -175,11 +183,12 @@ function TrackingPanel({ unitId, units, routes }) {
               <img src={jeepneyMarker} alt="" width="32" height="32" />
             </div>
             <div>
-              <small>Tracked jeepney</small>
-              <h3>{unit?.unit_no || location?.jeepney || "Awaiting GPS"}</h3>
+              <small>{preview ? "Route preview" : "Tracked jeepney"}</small>
+              <h3>{unit?.unit_no || location?.jeepney || (preview ? "No jeepney available" : "Awaiting GPS")}</h3>
             </div>
           </div>
 
+          {preview ? <p className="page-note">{route?.name || "No mapped route available."} Live GPS is available for your assigned jeepney or a borrow approved for today.</p> : <>
           <div className="gps-status">
             {isRecent ? (
               <Wifi size={17} />
@@ -244,6 +253,7 @@ function TrackingPanel({ unitId, units, routes }) {
             </span>
           </div>
 
+          </>}
           {error && (
             <p className="gps-error" role="alert">
               {error}
@@ -257,7 +267,7 @@ function TrackingPanel({ unitId, units, routes }) {
               <MapPinned size={16} aria-hidden="true" />
               {route?.name || "Vehicle location"}
             </span>
-            <button
+            {!preview && <button
               className="gps-refresh"
               onClick={() => {
                 setLoading(true);
@@ -267,7 +277,7 @@ function TrackingPanel({ unitId, units, routes }) {
             >
               <RefreshCw size={15} aria-hidden="true" />
               {loading ? "Refreshing…" : "Refresh"}
-            </button>
+            </button>}
           </div>
 
           <MapContainer

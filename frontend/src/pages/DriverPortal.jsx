@@ -3,15 +3,17 @@ import { Link } from "react-router-dom";
 import Brand from "../components/Brand";
 import ThemeToggle from "../components/ThemeToggle";
 import DriverForm from "../components/DriverForm";
-import { Field, JeepneySelect } from "../components/FleetOptions";
+import PageLayout from "../components/PageLayout";
+import { Field } from "../components/FleetOptions";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { api, pesos, todayInManila } from "../api";
 import { useAction, useResource } from "../hooks";
 
-export default function DriverPortal({ onRegister, signOut }) {
-  const portal = useResource(onRegister ? null : "driver/portal/");
+export default function DriverPortal({ onRegister, view = "dashboard" }) {
+  const [day, setDay] = useState(todayInManila);
+  const portal = useResource(onRegister ? null : view === "borrow" ? "driver/portal/?date=" + day : "driver/portal/");
   const action = useAction();
-  const [showRequest, setShowRequest] = useState(false);
+  const [selected, setSelected] = useState(null);
   const data = portal.data;
 
   function borrow(event) {
@@ -19,47 +21,65 @@ export default function DriverPortal({ onRegister, signOut }) {
     const body = Object.fromEntries(new FormData(event.currentTarget));
     action.run(async () => {
       await api("driver/portal/", { method: "POST", body });
-      setShowRequest(false);
+      setSelected(null);
       portal.reload();
     }, "Request sent to your operator.");
   }
 
-  return <main className="driver-workspace">
+  if (onRegister) return <main className="driver-workspace">
     <header className="login-brand"><Brand /><div className="topbar-tools"><ThemeToggle />
-      {onRegister ? <Link className="btn btn-gray" to="/">Sign in</Link> :
-        <button className="btn btn-gray" disabled={action.busy} onClick={() => action.run(signOut)}>Log out</button>}
+      <Link className="btn btn-gray" to="/">Sign in</Link>
     </div></header>
-    <h1>{onRegister ? "Driver registration" : "Driver portal"}</h1>
-    {onRegister ? <DriverForm onRegister={onRegister} /> : <>
+    <h1>Driver registration</h1>
+    <DriverForm onRegister={onRegister} />
+  </main>;
+
+  const title = view === "borrow" ? "Available jeepneys" : view === "balance" ? "Boundary balance" : "Driver dashboard";
+  return <PageLayout title={title}>
       <RecordsFeedback resources={[portal]} action={action} />
       {data && <>
-        <section className="operations-panel driver-section">
+        {view === "dashboard" && <section aria-label="Driver overview">
+          <div className="section-header"><h2>Daily summary</h2><Link className="panel-link" to="/driver/map">Open GPS map →</Link></div>
+          <div className="driver-metrics">
+            <Link className="overview-card featured-metric" to="/driver/boundaries"><span>Remaining balance</span><strong>{pesos(data.balance)}</strong></Link>
+            <Link className="overview-card" to="/driver/jeepneys"><span>Available today</span><strong>{data.units.length}</strong></Link>
+            <Link className="overview-card" to="/driver/jeepneys"><span>Pending requests</span><strong>{data.requests.filter(item => item.status === "pending").length}</strong></Link>
+          </div>
+        </section>}
+        {view === "balance" && <section className="operations-panel driver-section">
           <h2>Remaining boundary balance</h2>
           <p className="driver-balance">{pesos(data.balance)}</p>
           {data.unpaid.length === 0 ? <p className="page-note">No unpaid boundary records.</p> :
             data.unpaid.map(record => <div className="driver-line" key={record.id}>
               <span>Unit {record.jeepney__unit_no} · {record.date}</span><strong>{pesos(record.amount)}</strong>
             </div>)}
-        </section>
-        <section className="operations-panel driver-section">
-          <div className="section-header"><h2>My borrow requests</h2>
-            {!showRequest && data.units.length > 0 && <button className="btn btn-navy" onClick={() => setShowRequest(true)}>Request a jeepney</button>}
-          </div>
-          {data.units.length === 0 && <p className="page-note">No active jeepneys are available to request.</p>}
-          {showRequest && <form className="form-section" onSubmit={borrow}>
-            <JeepneySelect units={data.units} required />
-            <Field label="Borrow date"><input type="date" name="date" min={todayInManila()} defaultValue={todayInManila()} required /></Field>
-            <Field label="Reason"><textarea name="reason" maxLength={500} required /></Field>
-            <div className="form-actions"><button className="btn btn-navy" disabled={action.busy}>Send request</button>
-              <button className="btn btn-gray" type="button" disabled={action.busy} onClick={() => setShowRequest(false)}>Cancel</button></div>
-          </form>}
+        </section>}
+        {view === "borrow" && <section className="operations-panel driver-section">
+          <Field label="Borrow date"><input type="date" value={day} min={todayInManila()}
+            onChange={event => { if (event.target.value) { setDay(event.target.value); setSelected(null); } }} /></Field>
+          {data.date !== day ? <p role="status">Checking availability?</p> : <>
+            {data.units.length === 0 && <p className="page-note">No jeepneys available for this date.</p>}
+            {data.units.map(unit => <div className="driver-line" key={unit.id}>
+              <div><strong>Unit {unit.unit_no}</strong><p>{unit.plate_no}</p></div>
+              <button className="btn btn-gray" disabled={action.busy} onClick={() => setSelected(unit)}>Request</button>
+            </div>)}
+            {selected && <form key={selected.id} className="form-section" onSubmit={borrow}>
+              <h2>Request unit {selected.unit_no}</h2>
+              <input name="jeepney" type="hidden" value={selected.id} /><input name="date" type="hidden" value={day} />
+              <Field label="Reason"><textarea name="reason" maxLength={500} required /></Field>
+              <div className="form-actions"><button className="btn btn-navy" disabled={action.busy}>Send request</button>
+                <button className="btn btn-gray" type="button" disabled={action.busy} onClick={() => setSelected(null)}>Cancel</button></div>
+            </form>}
+          </>}
+        </section>}
+        {view !== "balance" && <section className="operations-panel driver-section">
+          <h2>My borrow requests</h2>
           {data.requests.length === 0 && <p className="page-note">No borrow requests yet.</p>}
           {data.requests.map(request => <div className="driver-line" key={request.id}>
             <div><strong>Unit {request.unit_no}</strong><p>{request.date} · {request.reason}</p></div>
             <span className="status-label status-neutral unit-status">{request.status}</span>
           </div>)}
-        </section>
+        </section>}
       </>}
-    </>}
-  </main>;
+  </PageLayout>;
 }

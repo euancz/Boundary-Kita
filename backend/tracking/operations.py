@@ -187,11 +187,17 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
     serializer_class = BorrowRequestSerializer
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def decision(self, request, pk=None):
         borrow_request = self.get_object()
         status = request.data.get("status") if isinstance(request.data, Mapping) else None
         if status not in (BorrowRequest.Status.APPROVED, BorrowRequest.Status.DECLINED):
             raise ValidationError("Choose Approved or Declined.")
+        if status == BorrowRequest.Status.APPROVED:
+            Jeepney.objects.select_for_update().get(pk=borrow_request.jeepney_id)
+            if self.queryset.filter(jeepney_id=borrow_request.jeepney_id, date=borrow_request.date,
+                                    status=status).exclude(pk=borrow_request.pk).exists():
+                return Response({"detail": "This jeepney is already booked for that date."}, status=409)
         updated = self.get_queryset().filter(
             pk=borrow_request.pk, status=BorrowRequest.Status.PENDING
         ).update(status=status)

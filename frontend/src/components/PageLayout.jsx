@@ -27,9 +27,16 @@ const navigation = [
   { label: "Live GPS Map", path: "/tracking", icon: MapPinned },
 ];
 
+const driverNavigation = [
+  { label: "Dashboard", path: "/driver", icon: LayoutDashboard },
+  { label: "Boundary balance", path: "/driver/boundaries", icon: Wallet },
+  { label: "Available jeepneys", path: "/driver/jeepneys", icon: BusFront },
+  { label: "Live GPS Map", path: "/driver/map", icon: MapPinned },
+];
+
 export default function PageLayout({ title, description, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { username, signOut } = useOutletContext();
+  const { username, signOut, role } = useOutletContext();
   const action = useAction();
 
   return (
@@ -55,11 +62,11 @@ export default function PageLayout({ title, description, children }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {navigation.map(({ label, path, icon: Icon }) => (
+          {(role === "driver" ? driverNavigation : navigation).map(({ label, path, icon: Icon }) => (
             <NavLink
               key={path}
               to={path}
-              end={path === "/dashboard"}
+              end={path === "/driver" || path === "/dashboard"}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? "active" : ""}`

@@ -61,7 +61,12 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/register" element={session.username ? <Navigate to="/" replace /> : <DriverPortal onRegister={setSession} />} />
-        <Route path="/driver" element={session.role === "driver" ? <DriverPortal signOut={signOut} /> : <Navigate to="/" replace />} />
+        <Route element={session.role === "driver" ? <Outlet context={{ ...session, signOut }} /> : <Navigate to="/" replace />}>
+          <Route path="/driver" element={<DriverPortal />} />
+          <Route path="/driver/boundaries" element={<DriverPortal view="balance" />} />
+          <Route path="/driver/jeepneys" element={<DriverPortal view="borrow" />} />
+          <Route path="/driver/map" element={<LiveTracking driverView />} />
+        </Route>
         <Route path="/" element={session.username
           ? <Navigate to={session.role === "driver" ? "/driver" : "/dashboard"} replace />
           : <Login onLogin={setSession} />}
