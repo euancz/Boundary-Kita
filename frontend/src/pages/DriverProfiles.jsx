@@ -3,7 +3,7 @@ import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { api } from "../api";
@@ -30,7 +30,7 @@ function DriverSummary({ driver }) {
     <small>{driver.unit_no ? `Assigned to unit ${driver.unit_no}` : "No assigned jeepney"}</small>
     {missing.length > 0 && <span className="status-label status-unpaid">Missing {missing.join(" and ")}</span>}
     <details>
-      <summary>Driver details</summary>
+      <summary><ChevronRight size={16} aria-hidden="true" />Driver details</summary>
       <dl>
         <dt>License</dt><dd>{driver.license}</dd>
         <dt>Expires</dt><dd>{driver.license_expiry}</dd>

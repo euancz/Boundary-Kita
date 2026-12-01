@@ -432,7 +432,11 @@
 .route-map { z-index: 0; width: 100%; height: clamp(265px, 44vh, 400px); border-radius: inherit; }
 .route-map.leaflet-grab { cursor: crosshair; }
 .route-clear-points { justify-self: start; }
-.assignment-form { margin-top: 22px; }
+.assignment-form { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.assignment-form h2 { grid-column: 1 / -1; margin: 0; font-size: 1.08rem; }
+@media (max-width: 760px) {
+  .assignment-form { grid-template-columns: minmax(0, 1fr); }
+}
 .assignment-form > .btn { justify-self: start; }
 .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 3px; }
 .check-field { display: flex; align-items: center; gap: 8px; font-size: .87rem; }
@@ -489,9 +493,11 @@
   color: var(--navy);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.driver-avatar { width: 56px; height: 56px; font-weight: 650; }
+.driver-avatar { align-self: flex-start; flex: 0 0 56px; width: 56px; height: 56px; font-weight: 650; }
 .driver-summary .status-label { display: inline-block; margin-top: 7px; }
-.driver-summary summary { width: fit-content; margin-top: 6px; padding-block: 4px; color: var(--navy); font-size: .84rem; cursor: pointer; }
+.driver-summary summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; width: fit-content; margin-top: 6px; padding-block: 4px; color: var(--navy); font-size: .84rem; cursor: pointer; }
+.driver-summary summary::-webkit-details-marker { display: none; }
+.driver-summary details[open] > summary svg { transform: rotate(90deg); }
 .driver-summary dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 6px 0 0; font-size: .84rem; }
 .driver-summary dt { color: var(--muted); }
 .driver-summary dd { margin: 0; }

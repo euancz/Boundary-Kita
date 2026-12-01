@@ -209,8 +209,8 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
           {assigned && <Field label="Route direction">
             <select value={direction}
               onChange={event => setReturnLeg({ key: legKey, value: event.target.value })}>
-              <option value="auto">Automatic · {location?.returning ? "return" : "outbound"}</option>
-              <option value="outbound">{assigned.name} · outbound</option>
+              <option value="auto">Automatic</option>
+              <option value="outbound">{assigned.name}</option>
               <option value="return">{directedRoute(assigned, true).name}</option>
             </select>
           </Field>}
