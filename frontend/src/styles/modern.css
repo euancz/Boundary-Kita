@@ -425,7 +425,7 @@
   position: fixed;
   inset: auto;
   margin: 0;
-  width: 144px;
+  width: min(180px, calc(100vw - 16px));
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 7px;

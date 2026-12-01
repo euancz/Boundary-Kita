@@ -1,3 +1,4 @@
+import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageLayout from "../components/PageLayout";
@@ -83,12 +84,12 @@ export default function BorrowRequests() {
           <div className="record-actions">
             <span className={"status-label " + statusClasses[request.status]}>{statusLabels[request.status]}</span>
             {request.status === "pending" && (
-              <>
-                <button className="btn btn-green" disabled={action.busy}
+              <RecordActions label={`request from ${request.driver_name} for unit ${request.unit_no} on ${request.date}`}>
+                <button className="btn btn-gray" disabled={action.busy}
                   onClick={() => decide(request, "approved")}>Approve</button>
                 <button className="btn btn-red" disabled={action.busy}
                   onClick={() => decide(request, "declined")}>Decline</button>
-              </>
+              </RecordActions>
             )}
           </div>
         </article>

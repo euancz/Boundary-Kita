@@ -49,18 +49,14 @@ export default function DriverProfiles() {
             <small>License {driver.license} · Expires {driver.license_expiry}</small>
             <small>{driver.unit_no ? "Unit " + driver.unit_no : "Unassigned"} · {driver.contact}</small>
             <small>{driver.address}</small>
-            <div className="driver-document-links">
-              {driver.license_photo_url ? (
-                <a className="driver-document-link" href={driver.license_photo_url} target="_blank" rel="noreferrer">View driver’s license</a>
-              ) : <span>Driver’s license photo missing</span>}
-              {driver.national_id_photo_url ? (
-                <a className="driver-document-link" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">View national ID</a>
-              ) : <span>National ID photo missing</span>}
-            </div>
+            {!driver.license_photo_url && <small>Driver’s license photo missing</small>}
+            {!driver.national_id_photo_url && <small>National ID photo missing</small>}
           </div>
           <div className="record-actions">
             <RecordActions label={driver.name}>
               <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
+              {driver.license_photo_url && <a className="btn btn-gray" href={driver.license_photo_url} target="_blank" rel="noreferrer">View driver’s license</a>}
+              {driver.national_id_photo_url && <a className="btn btn-gray" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">View national ID</a>}
               <button className="btn btn-gray" disabled={action.busy} onClick={() => action.run(async () => {
                 const result = await api("drivers/" + driver.id + "/invitation/", { method: "POST" });
                 setInvite({ name: driver.name, url: window.location.origin + "/register#invite=" + encodeURIComponent(result.invitation) });

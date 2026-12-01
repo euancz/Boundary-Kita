@@ -70,7 +70,7 @@ export default function Login({ onLogin }) {
           {departing ? "Signed in" : action.busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <p><Link className="driver-document-link" to="/register">Register as a driver</Link></p>
+      <p className="login-register">Don’t have an account? <Link to="/register">Register</Link></p>
     </LoginLayout>
   );
 }
