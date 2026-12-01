@@ -1,9 +1,10 @@
 import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import RouteEndpointMap from "../components/RouteEndpointMap";
+import { directedRoute, terminalNames, terminalPoint } from "../components/routeDirections";
 import { Field, JeepneySelect } from "../components/FleetOptions";
 import { api, pesos } from "../api";
 import { useAction, useResource } from "../hooks";
@@ -55,7 +56,7 @@ export default function JeepneyRoutes() {
       </div>
       <RecordsFeedback action={action} resources={[routes, units]} />
       {editing && (
-        <RouteForm key={editing.id || "new"} route={editing} busy={action.busy}
+        <RouteForm key={editing.id || "new"} route={editing} routes={routes.data} busy={action.busy}
           onSave={save} onCancel={() => setEditing(null)} />
       )}
       {routes.data?.length === 0 && <p className="empty-state">No routes registered.</p>}
@@ -63,6 +64,7 @@ export default function JeepneyRoutes() {
         <article className="record-card management-record" key={route.id}>
           <div>
             <strong>{route.name}</strong>
+            <small>Return: {directedRoute(route, true).name}</small>
             <small>Fare {pesos(route.fare)} · {Number(route.distance)} km</small>
             <small>{units.data?.filter((unit) => unit.route === route.id)
               .map((unit) => "Unit " + unit.unit_no).join(", ") || "No assigned jeepneys"}</small>
@@ -98,16 +100,42 @@ export default function JeepneyRoutes() {
   );
 }
 
-function RouteForm({ route, busy, onSave, onCancel }) {
+function RouteForm({ route, routes, busy, onSave, onCancel }) {
+  const [name, setName] = useState(route.name || "");
+  const [lookup, setLookup] = useState("");
+  const [lookupStatus, setLookupStatus] = useState("");
+  const [resolvedName, setResolvedName] = useState(route.start_latitude != null ? route.name : "");
+  const [distance, setDistance] = useState(route.distance || "");
+  const fare = String(distance) === String(route.distance) && route.fare != null ? Number(route.fare)
+    : 14 + Math.max(0, Number(distance) - 4) * 2;
   const [points, setPoints] = useState({
     start: route.start_latitude != null ? [route.start_latitude, route.start_longitude] : null,
     end: route.end_latitude != null ? [route.end_latitude, route.end_longitude] : null,
   });
   const [pointError, setPointError] = useState("");
 
+  useEffect(() => {
+    const stops = terminalNames(lookup);
+    if (!stops.length) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+    Promise.all(stops.map(stop => terminalPoint(stop, routes || [], signal))).then(([start, end]) => {
+      if (controller.signal.aborted) return;
+      setPoints({ start, end });
+      setLookupStatus("Check the suggested terminal pins before saving.");
+    }).catch(() => {
+      if (!controller.signal.aborted) setLookupStatus("Could not locate both terminals. Choose the pins on the map.");
+    });
+    return () => controller.abort();
+  }, [lookup, routes]);
+
   function submit(event) {
     event.preventDefault();
     const { start, end } = points;
+    if (terminalNames(name).length && (!start || !end)) {
+      setPointError("Locate both terminals before saving.");
+      return;
+    }
     if (Boolean(start) !== Boolean(end)) {
       setPointError("Choose both the start and end points.");
       return;
@@ -125,19 +153,32 @@ function RouteForm({ route, busy, onSave, onCancel }) {
     <form className="storyboard-form grouped-form" onSubmit={submit}>
       <section className="form-section" aria-labelledby="route-details-heading">
         <h2 id="route-details-heading">{route.id ? "Edit Route" : "Add Route"}</h2>
-        <Field label="Route name"><input name="name" defaultValue={route.name} maxLength={120} required /></Field>
+        <Field label="Route name"><input name="name" value={name} placeholder="Xevera to Astro" maxLength={120} required
+          onChange={event => { setName(event.target.value); setResolvedName(""); setLookup(""); setLookupStatus(""); }}
+          onBlur={() => {
+            if (name !== resolvedName && terminalNames(name).length === 2) {
+              setResolvedName(name);
+              setPoints({ start: null, end: null });
+              setLookupStatus("Finding terminal pins…");
+              setLookup(name);
+            }
+          }} /></Field>
         <div className="form-grid">
-          <Field label="Fare (PHP)"><input name="fare" type="number" min="0" max="999999.99" step="0.01" defaultValue={route.fare} required /></Field>
-          <Field label="Distance (km)"><input name="distance" type="number" min="0.01" max="999999.99" step="0.01" defaultValue={route.distance} required /></Field>
+          <Field label="Distance (km)"><input name="distance" type="number" min="0.01" max="499996.99" step="0.01" value={distance} onChange={event => setDistance(event.target.value)} required /></Field>
+          <Field label="Passenger fare (PHP)"><input name="fare" value={fare.toFixed(2)} readOnly /></Field>
         </div>
       </section>
+      {lookupStatus && <p role="status">{lookupStatus}</p>}
       <RouteEndpointMap points={points} onChange={(selection) => {
+        setLookup("");
+        setLookupStatus("");
         setPoints(selection);
         setPointError("");
       }} />
       {pointError && <p className="operation-error" role="alert">{pointError}</p>}
       <div className="form-actions">
-        <button className="btn btn-navy" disabled={busy}>Save route</button>
+        <button className="btn btn-navy" disabled={busy || lookupStatus === "Finding terminal pins…" ||
+          (terminalNames(name).length === 2 && (!points.start || !points.end))}>Save route</button>
         <button className="btn btn-gray" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
     </form>

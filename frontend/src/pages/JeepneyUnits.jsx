@@ -4,7 +4,7 @@ import { useState } from "react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { Field } from "../components/FleetOptions";
-import { api } from "../api";
+import { api, pesos } from "../api";
 import { useAction, useResource } from "../hooks";
 
 const statuses = ["active", "inactive", "maintenance"];
@@ -49,6 +49,8 @@ export default function JeepneyUnits() {
           <h3>{editing.id ? "Edit Jeepney" : "Add Jeepney"}</h3>
           <Field label="Unit number"><input name="unit_no" defaultValue={editing.unit_no} maxLength={50} required /></Field>
           <Field label="Plate number"><input name="plate_no" defaultValue={editing.plate_no} maxLength={50} required /></Field>
+          <Field label="Daily boundary (PHP)"><input name="daily_boundary" type="number" min="0" max="99999999.99"
+            step="0.01" defaultValue={editing.daily_boundary ?? ""} required /></Field>
           <Field label="Status">
             <select name="status" defaultValue={editing.status || "active"}>
               {editing.status && !statuses.includes(editing.status) && (
@@ -76,6 +78,7 @@ export default function JeepneyUnits() {
             <strong>Unit {unit.unit_no} · {unit.plate_no}</strong>
             <small>{unit.route_name || "No assigned route"}</small>
             <small>Tracker ID: {unit.id}</small>
+            <small>Daily boundary: {unit.daily_boundary == null ? "Not set" : pesos(unit.daily_boundary)}</small>
           </div>
           <div className="record-actions">
             <span className={"status-label unit-status " + (

@@ -60,7 +60,8 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
           {data.date !== day ? <p role="status">Checking availability?</p> : <>
             {data.units.length === 0 && <p className="page-note">No jeepneys available for this date.</p>}
             {data.units.map(unit => <div className="driver-line" key={unit.id}>
-              <div><strong>Unit {unit.unit_no}</strong><p>{unit.plate_no}</p></div>
+              <div><strong>Unit {unit.unit_no}</strong><p>{unit.plate_no}</p>
+                <p>Daily boundary: {unit.daily_boundary == null ? "Not set" : pesos(unit.daily_boundary)}</p></div>
               <button className="btn btn-gray" disabled={action.busy} onClick={() => setSelected(unit)}>Request</button>
             </div>)}
             {selected && <form key={selected.id} className="form-section" onSubmit={borrow}>

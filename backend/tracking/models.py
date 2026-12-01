@@ -22,6 +22,8 @@ class Route(models.Model):
         return self.name
 
 class Jeepney(models.Model):
+    daily_boundary = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                         validators=[MinValueValidator(0)])
     unit_no = models.CharField(max_length=50, unique=True)
     plate_no = models.CharField(max_length=50)
     status = models.CharField(

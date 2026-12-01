@@ -1,4 +1,5 @@
 import { useState } from "react";
+import RouteFrame from "./RouteFrame";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -44,6 +45,7 @@ export default function RouteEndpointMap({ points, onChange }) {
           <TileLayer attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <MapSelection onSelect={selectPoint} />
+          <RouteFrame start={points.start} end={points.end} />
           {endpoints.map(({ name, label, color }) => points[name] && (
             <CircleMarker key={name} center={points[name]} radius={8} interactive={false}
               pathOptions={{ color: "#fff", fillColor: color, fillOpacity: 1, weight: 2 }}>

@@ -148,7 +148,13 @@ class OperationsTests(TestCase):
         self.client.force_login(self.user)
         borrow = BorrowRequest.objects.create(jeepney=self.unit, driver=self.driver, reason="Replacement")
         url = f"/api/requests/{borrow.id}/decision/"
+        self.assertEqual(self.client.post(url, {"status": "approved"}).status_code, 400)
+        self.unit.daily_boundary = Decimal("550.00")
+        self.unit.save(update_fields=["daily_boundary"])
         self.assertEqual(self.client.post(url, {"status": "approved"}).status_code, 200)
+        self.assertEqual(self.client.post(url, {"status": "approved"}).status_code, 200)
+        charge = BoundaryRecord.objects.get(jeepney=self.unit, date=borrow.date)
+        self.assertEqual((charge.driver_id, charge.amount, charge.paid_at), (self.driver.id, Decimal("550"), None))
         self.assertEqual(self.client.post(url, {"status": "declined"}).status_code, 409)
         borrow.refresh_from_db()
         self.assertEqual(borrow.status, BorrowRequest.Status.APPROVED)

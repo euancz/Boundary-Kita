@@ -118,5 +118,5 @@ def portal(request):
         "unpaid": list(unpaid.order_by("-date", "-id").values("id", "date", "amount", "jeepney__unit_no")),
         "requests": BorrowRequestSerializer(requests, many=True).data,
         "date": day.isoformat(),
-        "units": list(available_units(day).order_by("unit_no").values("id", "unit_no", "plate_no")),
+        "units": list(available_units(day).order_by("unit_no").values("id", "unit_no", "plate_no", "daily_boundary")),
     })

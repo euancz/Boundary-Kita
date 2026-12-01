@@ -38,7 +38,7 @@ class DriverPortalTests(TestCase):
                          "tracking/latest/", f"drivers/{driver.pk}/national-id-photo/"]:
             self.assertEqual(client.get("/api/" + endpoint).status_code, 403, endpoint)
         other = Driver.objects.create(name="Other", license="XYZ", license_expiry="2030-01-01")
-        unit = Jeepney.objects.create(unit_no="01", plate_no="XYZ")
+        unit = Jeepney.objects.create(unit_no="01", plate_no="XYZ", daily_boundary="240.50")
         second = Jeepney.objects.create(unit_no="02", plate_no="ABC")
         BoundaryRecord.objects.create(driver=driver, jeepney=unit, amount="240.50")
         BoundaryRecord.objects.create(driver=other, jeepney=second, amount="600")

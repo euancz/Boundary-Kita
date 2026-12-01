@@ -48,7 +48,7 @@ class JeepneySerializer(FleetSerializer):
 
     class Meta:
         model = Jeepney
-        fields = ["id", "unit_no", "plate_no", "status", "route", "route_name", "archived"]
+        fields = ["id", "unit_no", "plate_no", "status", "route", "route_name", "archived", "daily_boundary"]
         read_only_fields = ["archived"]
 
 

@@ -194,7 +194,12 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
         if status not in (BorrowRequest.Status.APPROVED, BorrowRequest.Status.DECLINED):
             raise ValidationError("Choose Approved or Declined.")
         if status == BorrowRequest.Status.APPROVED:
-            Jeepney.objects.select_for_update().get(pk=borrow_request.jeepney_id)
+            unit = Jeepney.objects.select_for_update().get(pk=borrow_request.jeepney_id)
+            borrow_request.refresh_from_db()
+            if borrow_request.status == status:
+                return Response(self.get_serializer(borrow_request).data)
+            if unit.daily_boundary is None:
+                raise ValidationError("Set this jeepney’s daily boundary in Jeepney Units before approving.")
             if self.queryset.filter(jeepney_id=borrow_request.jeepney_id, date=borrow_request.date,
                                     status=status).exclude(pk=borrow_request.pk).exists():
                 return Response({"detail": "This jeepney is already booked for that date."}, status=409)
@@ -204,4 +209,11 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
         borrow_request.refresh_from_db()
         if not updated and borrow_request.status != status:
             return Response({"detail": "This request has already been decided."}, status=409)
+        if updated and status == BorrowRequest.Status.APPROVED and unit.daily_boundary > 0:
+            record, _ = BoundaryRecord.objects.get_or_create(
+                jeepney=unit, date=borrow_request.date,
+                defaults={"driver_id": borrow_request.driver_id, "amount": unit.daily_boundary},
+            )
+            if record.driver_id != borrow_request.driver_id or record.amount != unit.daily_boundary:
+                raise ValidationError("A different boundary is already recorded for this jeepney and date.")
         return Response(self.get_serializer(borrow_request).data)

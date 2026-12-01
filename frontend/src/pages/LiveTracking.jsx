@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -9,6 +9,8 @@ import {
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
+import RouteFrame from "../components/RouteFrame";
+import { directedRoute } from "../components/routeDirections";
 import jeepneyMarker from "../assets/jeepney-icon.svg";
 import { locateOnRoute, useTripRoute } from "../components/useTripRoute";
 
@@ -39,7 +41,7 @@ const jeepneyIcon = L.icon({
   iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
 });
 
-function MapController({ position, centerRequest, route, trip, unit }) {
+function MapController({ position, centerRequest, hasRoute, unit }) {
   const map = useMap();
   const lastCenterRequest = useRef(null);
   const latitude = position?.[0];
@@ -47,21 +49,15 @@ function MapController({ position, centerRequest, route, trip, unit }) {
   const frame = useRef("");
 
   useEffect(() => {
-    const key = [unit, route?.id, Boolean(trip?.points), latitude != null].join(":");
+    const key = [unit, hasRoute, latitude != null].join(":");
     if (latitude != null && centerRequest && lastCenterRequest.current !== centerRequest) {
       map.setView([latitude, longitude], 16);
-    } else if (frame.current !== key) {
-      const bounds = L.latLngBounds(trip?.points || []);
-      if (route?.end_latitude != null) {
-        bounds.extend([route.start_latitude, route.start_longitude]);
-        bounds.extend([route.end_latitude, route.end_longitude]);
-      }
-      if (latitude != null) bounds.extend([latitude, longitude]);
-      if (bounds.isValid()) map.fitBounds(bounds, { padding: [38, 40], maxZoom: 16 });
+    } else if (!hasRoute && latitude != null && frame.current !== key) {
+      map.setView([latitude, longitude], 16);
     }
     frame.current = key;
     lastCenterRequest.current = centerRequest;
-  }, [centerRequest, latitude, longitude, map, route, trip, unit]);
+  }, [centerRequest, latitude, longitude, map, hasRoute, unit]);
 
   return null;
 }
@@ -101,7 +97,27 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
   const [loading, setLoading] = useState(true);
   const [lastChecked, setLastChecked] = useState(null);
   const [centerRequest, setCenterRequest] = useState(0);
+  const [routeRequest, setRouteRequest] = useState(0);
   const [revision, setRevision] = useState(0);
+  const lastTerminal = useRef(null);
+  const directionForReport = useEffectEvent((report, position) => {
+    const vehicle = units?.find(item => item.unit_no === report.jeepney);
+    const service = routes?.find(item => item.id === vehicle?.route);
+    if (!service || service.start_latitude == null || service.end_latitude == null) return false;
+    const key = vehicle.id + ":" + service.id;
+    if (lastTerminal.current?.key !== key) lastTerminal.current = { key, terminal: null, returning: false };
+    const state = lastTerminal.current;
+    const point = L.latLng(position);
+    const start = point.distanceTo([service.start_latitude, service.start_longitude]);
+    const end = point.distanceTo([service.end_latitude, service.end_longitude]);
+    if (Math.min(start, end) <= 75) {
+      state.terminal = end < start ? "end" : "start";
+    } else if (Math.min(start, end) >= 150 && state.terminal) {
+      state.returning = state.terminal === "end";
+      state.terminal = null;
+    }
+    return state.returning;
+  });
 
   useEffect(() => {
     if (preview) return;
@@ -122,7 +138,7 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
               Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
             throw new Error("Invalid GPS coordinates received.");
           }
-          setLocation({ ...data, latitude, longitude });
+          setLocation({ ...data, latitude, longitude, returning: directionForReport(data, [latitude, longitude]) });
         }
         setError("");
       } catch (failure) {
@@ -147,7 +163,11 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
     ? [Number(location.latitude), Number(location.longitude)]
     : null;
   const unit = units?.find(item => unitId ? String(item.id) === unitId : item.unit_no === location?.jeepney);
-  const route = routes?.find(item => item.id === unit?.route);
+  const assigned = routes?.find(item => item.id === unit?.route);
+  const [returnLeg, setReturnLeg] = useState(null);
+  const legKey = unit?.id + ":" + assigned?.id;
+  const direction = returnLeg?.key === legKey ? returnLeg.value : "auto";
+  const route = directedRoute(assigned, direction === "return" || (direction === "auto" && location?.returning));
   const trip = useTripRoute(route);
   const match = locateOnRoute(position, trip);
   const destination = route?.end_latitude != null ? [Number(route.end_latitude), Number(route.end_longitude)] : null;
@@ -178,6 +198,14 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
   return (
     <div className="gps-workspace">
         <aside className="gps-details">
+          {assigned && <Field label="Route direction">
+            <select value={direction}
+              onChange={event => setReturnLeg({ key: legKey, value: event.target.value })}>
+              <option value="auto">Automatic · {location?.returning ? "return" : "outbound"}</option>
+              <option value="outbound">{assigned.name} · outbound</option>
+              <option value="return">{directedRoute(assigned, true).name}</option>
+            </select>
+          </Field>}
           <div className="gps-vehicle">
             <div className="gps-vehicle-icon">
               <img src={jeepneyMarker} alt="" width="32" height="32" />
@@ -267,6 +295,9 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
               <MapPinned size={16} aria-hidden="true" />
               {route?.name || "Vehicle location"}
             </span>
+            {destination && <button type="button" className="gps-refresh" onClick={() => setRouteRequest(n => n + 1)}>
+              Fit route
+            </button>}
             {!preview && <button
               className="gps-refresh"
               onClick={() => {
@@ -314,8 +345,10 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
               </Marker>
             )}
 
+            <RouteFrame start={[route?.start_latitude, route?.start_longitude]} end={destination}
+              points={trip?.points} routeId={route?.id} request={routeRequest} />
             <MapController
-              unit={unit?.id} route={route} trip={trip}
+              unit={unit?.id} hasRoute={Boolean(destination)}
               position={position}
               centerRequest={centerRequest}
             />
