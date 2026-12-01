@@ -102,7 +102,7 @@ export default function PageLayout({ title, description, primaryAction, children
           </button>
 
           <div className="topbar-title">
-            <div className="page-heading"><h1>{title}</h1>{primaryAction}</div>
+            <h1>{title}</h1>
             {description && <p>{description}</p>}
           </div>
 
@@ -116,6 +116,7 @@ export default function PageLayout({ title, description, primaryAction, children
         </header>
 
         <main className="app-content">
+          {primaryAction && <div className="toolbar toolbar-end">{primaryAction}</div>}
           {action.error && <p className="operation-error" role="alert">{action.error}</p>}
           {children}
         </main>

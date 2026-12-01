@@ -61,8 +61,8 @@ export default function DriverProfiles() {
   }
 
   return (
-    <PageLayout title="Driver Profiles" primaryAction={<Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>}>
-      <div className="toolbar">
+    <PageLayout title="Driver Profiles">
+      <div className="toolbar driver-list-toolbar">
         <div className="driver-search">
           <Search size={17} aria-hidden="true" />
           <input type="search" placeholder="Search drivers" aria-label="Search drivers" list="driver-suggestions"
@@ -73,6 +73,7 @@ export default function DriverProfiles() {
               .map(value => <option key={value} value={value} />)}
           </datalist>
         </div>
+        <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
       <RecordsFeedback resources={[drivers]} action={action} />
       {invite && <div className="storyboard-form">

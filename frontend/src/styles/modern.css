@@ -88,9 +88,9 @@
 .driver-section { padding: clamp(16px, 3vw, 24px); margin-block: 16px; }
 .driver-balance { font-size: 2rem; font-weight: 700; margin: 12px 0; }
 .driver-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
-.driver-metrics a { display: grid; gap: 10px; text-decoration: none; }
+.driver-metrics > .overview-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
 .driver-metrics span { font-size: .85rem; }
-.driver-metrics strong { font-size: 1.7rem; }
+.driver-metrics strong { margin-top: auto; font-size: 1.7rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .driver-metrics .featured-metric { color: white; }
 .driver-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-block: 12px; overflow-wrap: anywhere; }
 .driver-line p { color: var(--muted); margin: 4px 0 0; font-size: .88rem; }
@@ -596,7 +596,8 @@
   .app-sidebar { transition: none; }
 }
 
-.page-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+.section-header.list-heading { flex-wrap: nowrap; }
+.toolbar.driver-list-toolbar > .btn { margin-inline-start: auto; }
 .shift-panel { padding: clamp(18px, 3vw, 30px); margin-bottom: 22px; }
 .shift-panel .section-header { margin: 0 0 12px; }
 .shift-unit { display: block; font-size: clamp(1.35rem, 3vw, 2rem); }
@@ -609,7 +610,6 @@
 @media (max-width: 760px) {
   .gps-workspace { display: flex; flex-direction: column; }
   .gps-map-panel { order: -1; }
-  .page-heading { align-items: flex-start; }
 }
 
 .collection-summary { display: flex; flex-wrap: wrap; gap: 16px clamp(24px, 5vw, 64px); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 20px; padding: 16px 20px; }

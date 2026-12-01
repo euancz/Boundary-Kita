@@ -51,12 +51,8 @@ export default function JeepneyRoutes() {
   }
 
   return (
-    <PageLayout title="Jeepney Routes" primaryAction={<button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>}>
+    <PageLayout title="Jeepney Routes">
       <RecordsFeedback action={action} resources={[routes, units]} />
-      {editing && (
-        <RouteForm key={editing.id || "new"} route={editing} routes={routes.data} busy={action.busy}
-          onSave={save} onCancel={() => setEditing(null)} />
-      )}
       {units.data?.length > 0 && routes.data?.length > 0 && (
         <form className="storyboard-form assignment-form" onSubmit={assign}>
           <h2>Assign route to a jeepney</h2>
@@ -70,7 +66,14 @@ export default function JeepneyRoutes() {
           <button className="btn btn-navy" disabled={action.busy}>Assign route</button>
         </form>
       )}
-      {routes.data && <div className="section-header"><h2>Saved routes</h2></div>}
+      <div className="section-header list-heading">
+        <h2>Saved routes</h2>
+        <button className="btn btn-navy" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>
+      </div>
+      {editing && (
+        <RouteForm key={editing.id || "new"} route={editing} routes={routes.data} busy={action.busy}
+          onSave={save} onCancel={() => setEditing(null)} />
+      )}
       {routes.data?.length === 0 && <p className="empty-state">No routes registered.</p>}
       <PaginatedList items={routes.data || []} label="Routes">{route => (
         <article className="record-card management-record" key={route.id}>
