@@ -520,6 +520,7 @@
 .gps-workspace { display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 13px; }
 .gps-details, .gps-map-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .gps-details { padding: 15px; }
+.gps-details > .form-field + .gps-vehicle { margin-block-start: 16px; }
 .trip-distance {
   display: grid;
   gap: 5px;
@@ -595,6 +596,7 @@
 }
 
 .section-header.list-heading { flex-wrap: nowrap; }
+.loading-skeleton + .list-heading { margin-block-start: 20px; }
 .toolbar.driver-list-toolbar > .btn { margin-inline-start: auto; }
 .shift-panel { padding: clamp(18px, 3vw, 30px); margin-bottom: 22px; }
 .shift-panel .section-header { margin: 0 0 12px; }

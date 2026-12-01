@@ -3,10 +3,11 @@ import { ChevronDown } from "lucide-react";
 
 export function Field({ label, children }) {
   const id = useId();
+  const isSelect = children.type === "select";
   return (
     <div className="form-field">
-      <label htmlFor={id}>{label}{children.props.required && <span className="required-marker" aria-hidden="true"> *</span>}</label>
-      {children.type === "select" ? (
+      <label htmlFor={id}>{label}{!isSelect && children.props.required && <span className="required-marker" aria-hidden="true"> *</span>}</label>
+      {isSelect ? (
         <div className="select-control">
           {cloneElement(children, { id })}
           <ChevronDown size={16} aria-hidden="true" />
