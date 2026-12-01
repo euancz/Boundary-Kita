@@ -1,11 +1,17 @@
 import { cloneElement, useId } from "react";
+import { ChevronDown } from "lucide-react";
 
 export function Field({ label, children }) {
   const id = useId();
   return (
     <div className="form-field">
       <label htmlFor={id}>{label}</label>
-      {cloneElement(children, { id })}
+      {children.type === "select" ? (
+        <div className="select-control">
+          {cloneElement(children, { id })}
+          <ChevronDown size={16} aria-hidden="true" />
+        </div>
+      ) : cloneElement(children, { id })}
     </div>
   );
 }

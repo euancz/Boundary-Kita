@@ -359,6 +359,13 @@
   color: var(--ink);
 }
 .form-field textarea { resize: vertical; }
+.select-control { position: relative; }
+.form-field .select-control select { appearance: none; padding-inline-end: 38px; }
+.select-control > svg { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+@media (forced-colors: active) {
+  .form-field .select-control select { appearance: auto; padding-inline-end: 12px; }
+  .select-control > svg { display: none; }
+}
 .form-field input[type="file"] { padding: 7px; font-size: .83rem; }
 .form-field input[type="file"]::file-selector-button { margin-right: 8px; border: 0; border-radius: 4px; padding: 5px 7px; background: var(--soft); color: var(--navy-dark); cursor: pointer; }
 

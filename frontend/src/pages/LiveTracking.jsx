@@ -13,7 +13,6 @@ import jeepneyMarker from "../assets/jeepney-icon.svg";
 import { locateOnRoute, useTripRoute } from "../components/useTripRoute";
 
 import {
-  BusFront,
   MapPinned,
   Clock3,
   LocateFixed,
@@ -173,7 +172,7 @@ function TrackingPanel({ unitId, units, routes }) {
         <aside className="gps-details">
           <div className="gps-vehicle">
             <div className="gps-vehicle-icon">
-              <BusFront size={26} />
+              <img src={jeepneyMarker} alt="" width="32" height="32" />
             </div>
             <div>
               <small>Tracked jeepney</small>
