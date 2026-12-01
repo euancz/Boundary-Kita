@@ -1,0 +1,5 @@
+project_id = "boundary-kita"
+
+[functions.gps-report]
+# The ESP32 authenticates with its existing X-Tracker-Token header.
+verify_jwt = false
