@@ -1,3 +1,4 @@
+import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -95,7 +96,7 @@ export default function BoundaryRecords() {
         </form>
       )}
       {records.data && filtered.length === 0 && <p className="empty-state">No boundary records match these filters.</p>}
-      {filtered.map((record) => (
+      <PaginatedList key={JSON.stringify([day, unit, status])} items={filtered || []} label="Boundary records">{record => (
         <article className="record-card management-record" key={record.id}>
           <div>
             <strong>Unit {record.unit_no} · {record.driver_name}</strong>
@@ -110,7 +111,7 @@ export default function BoundaryRecords() {
             )}
           </div>
         </article>
-      ))}
+      )}</PaginatedList>
       {records.data && (
         <div className="payment-totals">
           <p>Total collected {pesos(totals.paid / 100)}</p>

@@ -362,12 +362,15 @@
 .toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
 .toolbar > .btn-navy:last-child { margin-inline-start: auto; }
 .toolbar-end { justify-content: end; }
-.toolbar > input[type="search"] { width: min(100%, 340px); }
+.driver-search { position: relative; width: min(100%, 340px); }
+.driver-search svg { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.driver-search input[type="search"] { padding-inline-start: 38px; }
+.list-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-block: 14px; font-size: .85rem; color: var(--muted); }
 .toolbar .form-field { width: min(100%, 200px); }
 
 .form-field { display: grid; gap: 6px; min-width: 0; }
 .form-field label { font-size: .86rem; font-weight: 650; }
-.form-field :is(input, select, textarea), .toolbar > input {
+.form-field :is(input, select, textarea), .toolbar > input, .driver-search input {
   width: 100%;
   min-width: 0;
   min-height: 42px;
@@ -487,6 +490,11 @@
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .driver-avatar { width: 56px; height: 56px; font-weight: 650; }
+.driver-summary .status-label { display: inline-block; margin-top: 7px; }
+.driver-summary summary { width: fit-content; margin-top: 6px; padding-block: 4px; color: var(--navy); font-size: .84rem; cursor: pointer; }
+.driver-summary dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 6px 0 0; font-size: .84rem; }
+.driver-summary dt { color: var(--muted); }
+.driver-summary dd { margin: 0; }
 .avatar-large { width: 65px; height: 65px; }
 .photo-upload { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
 
@@ -570,7 +578,7 @@
   .shortcut-grid, .operations-grid, .gps-workspace { grid-template-columns: 1fr; }
   .gps-map-panel { order: -1; }
   .gps-leaflet-map { height: 365px; }
-  .toolbar > input[type="search"] { width: 100%; }
+  .driver-search { width: 100%; }
   .toolbar .form-field { flex: 1 1 135px; width: auto; }
   .toolbar > .btn-navy:last-child { margin-inline-start: 0; }
   .toolbar-end > .btn-navy:last-child { margin-inline-start: auto; }

@@ -1,7 +1,9 @@
+import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { api } from "../api";
@@ -14,6 +16,28 @@ function DriverAvatar({ driver }) {
     {driver.photo_url && !failed
       ? <img src={driver.photo_url} alt="" onError={() => setFailed(true)} />
       : <span title={failed ? "Profile photo could not load" : "No profile photo"}>{initials}</span>}
+  </div>;
+}
+
+function DriverSummary({ driver }) {
+  const missing = [
+    !driver.license_photo_url && "license photo",
+    !driver.national_id_photo_url && "national ID photo",
+  ].filter(Boolean);
+
+  return <div className="driver-summary">
+    <strong>{driver.name}</strong>
+    <small>{driver.unit_no ? `Assigned to unit ${driver.unit_no}` : "No assigned jeepney"}</small>
+    {missing.length > 0 && <span className="status-label status-unpaid">Missing {missing.join(" and ")}</span>}
+    <details>
+      <summary>Driver details</summary>
+      <dl>
+        <dt>License</dt><dd>{driver.license}</dd>
+        <dt>Expires</dt><dd>{driver.license_expiry}</dd>
+        <dt>Contact</dt><dd>{driver.contact}</dd>
+        <dt>Address</dt><dd>{driver.address}</dd>
+      </dl>
+    </details>
   </div>;
 }
 
@@ -39,8 +63,16 @@ export default function DriverProfiles() {
   return (
     <PageLayout title="Driver Profiles">
       <div className="toolbar">
-        <input type="search" placeholder="Search drivers" aria-label="Search drivers"
-          value={search} onChange={(event) => setSearch(event.target.value)} />
+        <div className="driver-search">
+          <Search size={17} aria-hidden="true" />
+          <input type="search" placeholder="Search drivers" aria-label="Search drivers" list="driver-suggestions"
+            autoComplete="off" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <datalist id="driver-suggestions">
+            {query && [...new Set(filtered.flatMap(driver => [driver.name, driver.license, driver.unit_no])
+              .filter(value => value?.toLowerCase().includes(query)))].slice(0, 5)
+              .map(value => <option key={value} value={value} />)}
+          </datalist>
+        </div>
         <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
       <RecordsFeedback resources={[drivers]} action={action} />
@@ -50,17 +82,10 @@ export default function DriverProfiles() {
         <button className="btn btn-gray" onClick={() => setInvite(null)}>Close</button>
       </div>}
       {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
-      {filtered.map((driver) => (
+      <PaginatedList key={query} items={filtered || []} label="Drivers">{driver => (
         <article className="record-card management-record" key={driver.id}>
           <DriverAvatar key={driver.photo_url || "no-photo"} driver={driver} />
-          <div>
-            <strong>{driver.name}</strong>
-            <small>License {driver.license} · Expires {driver.license_expiry}</small>
-            <small>{driver.unit_no ? "Unit " + driver.unit_no : "Unassigned"} · {driver.contact}</small>
-            <small>{driver.address}</small>
-            {!driver.license_photo_url && <small>Driver’s license photo missing</small>}
-            {!driver.national_id_photo_url && <small>National ID photo missing</small>}
-          </div>
+          <DriverSummary driver={driver} />
           <div className="record-actions">
             <RecordActions label={driver.name}>
               <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
@@ -74,7 +99,7 @@ export default function DriverProfiles() {
             </RecordActions>
           </div>
         </article>
-      ))}
+      )}</PaginatedList>
       {selected && (
         <ConfirmationModal title={`Archive ${selected.name}?`} confirmLabel="Archive driver" destructive
           onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>

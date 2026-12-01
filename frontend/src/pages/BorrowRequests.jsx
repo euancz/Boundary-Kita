@@ -1,3 +1,4 @@
+import PaginatedList from "../components/PaginatedList";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -74,7 +75,7 @@ export default function BorrowRequests() {
       {visibleRequests?.length === 0 && (
         <p className="empty-state">{statusFilter ? "No requests match this status." : "No borrow requests yet."}</p>
       )}
-      {visibleRequests?.map((request) => (
+      <PaginatedList key={statusFilter} items={visibleRequests || []} label="Borrow requests">{request => (
         <article className="record-card management-record" key={request.id}>
           <div>
             <strong>{request.driver_name}</strong>
@@ -93,7 +94,7 @@ export default function BorrowRequests() {
             )}
           </div>
         </article>
-      ))}
+      )}</PaginatedList>
     </PageLayout>
   );
 }

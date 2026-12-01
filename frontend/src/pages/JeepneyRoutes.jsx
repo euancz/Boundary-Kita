@@ -1,3 +1,4 @@
+import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useEffect, useState } from "react";
@@ -60,7 +61,7 @@ export default function JeepneyRoutes() {
           onSave={save} onCancel={() => setEditing(null)} />
       )}
       {routes.data?.length === 0 && <p className="empty-state">No routes registered.</p>}
-      {routes.data?.map((route) => (
+      <PaginatedList items={routes.data || []} label="Routes">{route => (
         <article className="record-card management-record" key={route.id}>
           <div>
             <strong>{route.name}</strong>
@@ -76,7 +77,7 @@ export default function JeepneyRoutes() {
             </RecordActions>
           </div>
         </article>
-      ))}
+      )}</PaginatedList>
       {units.data?.length > 0 && routes.data?.length > 0 && (
         <form className="storyboard-form assignment-form" onSubmit={assign}>
           <h3>Assign route to a jeepney</h3>

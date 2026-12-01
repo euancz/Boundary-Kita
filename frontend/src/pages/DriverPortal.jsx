@@ -1,3 +1,4 @@
+import PaginatedList from "../components/PaginatedList";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Brand from "../components/Brand";
@@ -50,20 +51,20 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
           <h2>Remaining boundary balance</h2>
           <p className="driver-balance">{pesos(data.balance)}</p>
           {data.unpaid.length === 0 ? <p className="page-note">No unpaid boundary records.</p> :
-            data.unpaid.map(record => <div className="driver-line" key={record.id}>
+            <PaginatedList items={data.unpaid} label="Unpaid boundaries">{record => <div className="driver-line" key={record.id}>
               <span>Unit {record.jeepney__unit_no} · {record.date}</span><strong>{pesos(record.amount)}</strong>
-            </div>)}
+            </div>}</PaginatedList>}
         </section>}
         {view === "borrow" && <section className="operations-panel driver-section">
           <Field label="Borrow date"><input type="date" value={day} min={todayInManila()}
             onChange={event => { if (event.target.value) { setDay(event.target.value); setSelected(null); } }} /></Field>
           {data.date !== day ? <p role="status">Checking availability?</p> : <>
             {data.units.length === 0 && <p className="page-note">No jeepneys available for this date.</p>}
-            {data.units.map(unit => <div className="driver-line" key={unit.id}>
+            <PaginatedList key={day} items={data.units} label="Available jeepneys">{unit => <div className="driver-line" key={unit.id}>
               <div><strong>Unit {unit.unit_no}</strong><p>{unit.plate_no}</p>
                 <p>Daily boundary: {unit.daily_boundary == null ? "Not set" : pesos(unit.daily_boundary)}</p></div>
               <button className="btn btn-gray" disabled={action.busy} onClick={() => setSelected(unit)}>Request</button>
-            </div>)}
+            </div>}</PaginatedList>
             {selected && <form key={selected.id} className="form-section" onSubmit={borrow}>
               <h2>Request unit {selected.unit_no}</h2>
               <input name="jeepney" type="hidden" value={selected.id} /><input name="date" type="hidden" value={day} />
@@ -76,10 +77,10 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
         {view !== "balance" && <section className="operations-panel driver-section">
           <h2>My borrow requests</h2>
           {data.requests.length === 0 && <p className="page-note">No borrow requests yet.</p>}
-          {data.requests.map(request => <div className="driver-line" key={request.id}>
+          <PaginatedList items={data.requests} label="My borrow requests">{request => <div className="driver-line" key={request.id}>
             <div><strong>Unit {request.unit_no}</strong><p>{request.date} · {request.reason}</p></div>
             <span className="status-label status-neutral unit-status">{request.status}</span>
-          </div>)}
+          </div>}</PaginatedList>
         </section>}
       </>}
   </PageLayout>;

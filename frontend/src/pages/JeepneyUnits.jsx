@@ -1,3 +1,4 @@
+import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
@@ -72,7 +73,7 @@ export default function JeepneyUnits() {
         </form>
       )}
       {units.data?.length === 0 && <p className="empty-state">No jeepneys registered.</p>}
-      {units.data?.map((unit) => (
+      <PaginatedList items={units.data || []} label="Jeepney units">{unit => (
         <article className="record-card management-record" key={unit.id}>
           <div>
             <strong>Unit {unit.unit_no} · {unit.plate_no}</strong>
@@ -90,7 +91,7 @@ export default function JeepneyUnits() {
             </RecordActions>
           </div>
         </article>
-      ))}
+      )}</PaginatedList>
       {selected && (
         <ConfirmationModal title={`Archive unit ${selected.unit_no}?`} confirmLabel="Archive unit" destructive
           onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>
