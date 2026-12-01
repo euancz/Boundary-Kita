@@ -1,8 +1,12 @@
 from decimal import Decimal
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
+from rest_framework.test import APIClient
 
 from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney
 
@@ -29,6 +33,55 @@ class OperationsTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(client.get("/api/drivers/").json()[0]["id"], self.driver.id)
+
+    def test_driver_documents_are_required_and_can_be_viewed_and_replaced(self):
+        def upload(color):
+            data = BytesIO()
+            Image.new("RGB", (20, 12), color).save(data, format="PNG")
+            return SimpleUploadedFile("document.png", data.getvalue(), content_type="image/png")
+
+        client = APIClient()
+        client.force_login(self.user)
+        data = {
+            "name": "New Driver", "address": "Station", "contact": "09123456789",
+            "license": "LICENSE-2", "license_expiry": "2030-06-01",
+        }
+        missing = client.post("/api/drivers/", data, format="multipart")
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(set(missing.json()), {"license_photo", "national_id_photo"})
+
+        legacy_url = f"/api/drivers/{self.driver.id}/"
+        self.assertIsNone(client.get(legacy_url).json()["license_photo_url"])
+        legacy_edit = client.patch(legacy_url, {"name": "Updated"})
+        self.assertEqual(legacy_edit.status_code, 400)
+        self.assertEqual(set(legacy_edit.json()), {"license_photo", "national_id_photo"})
+        updated = client.patch(legacy_url, {
+            "license_photo": upload("red"), "national_id_photo": upload("blue"),
+        }, format="multipart")
+        self.assertEqual(updated.status_code, 200)
+
+        created = client.post("/api/drivers/", {
+            **data, "license_photo": upload("red"), "national_id_photo": upload("blue"),
+        }, format="multipart")
+        self.assertEqual(created.status_code, 201)
+        driver = created.json()
+        detail_url = f"/api/drivers/{driver['id']}/"
+        license_url = driver["license_photo_url"]
+        id_url = driver["national_id_photo_url"]
+        for url in (license_url, id_url):
+            self.assertEqual(Client().get(url).status_code, 403)
+            image = client.get(url)
+            self.assertEqual(image.status_code, 200)
+            self.assertEqual(image["Content-Type"], "image/jpeg")
+            self.assertIn("no-store", image["Cache-Control"])
+
+        original_license = client.get(license_url).content
+        original_id = client.get(id_url).content
+        self.assertEqual(client.patch(detail_url, {"contact": "1234"}).status_code, 200)
+        replacement = client.patch(detail_url, {"license_photo": upload("green")}, format="multipart")
+        self.assertEqual(replacement.status_code, 200)
+        self.assertNotEqual(client.get(license_url).content, original_license)
+        self.assertEqual(client.get(id_url).content, original_id)
 
     def test_boundary_cannot_be_duplicated_and_payment_is_idempotent(self):
         self.client.force_login(self.user)
@@ -62,6 +115,31 @@ class OperationsTests(TestCase):
         self.assertEqual(self.client.post(url, {"status": "declined"}).status_code, 409)
         borrow.refresh_from_db()
         self.assertEqual(borrow.status, BorrowRequest.Status.APPROVED)
+
+    def test_route_endpoints_are_saved_and_must_form_two_valid_points(self):
+        self.client.force_login(self.user)
+        url = "/api/routes/"
+        details = {"name": "Terminal route", "fare": "15.00", "distance": "4.50"}
+        points = {
+            "start_latitude": "15.179000", "start_longitude": "120.589000",
+            "end_latitude": "15.190000", "end_longitude": "120.600000",
+        }
+        self.assertEqual(self.client.post(url, {**details, "start_latitude": "15"}).status_code, 400)
+        self.assertEqual(self.client.post(url, {**details, **points, "end_longitude": "181"}).status_code, 400)
+        created = self.client.post(url, {**details, **points})
+        self.assertEqual(created.status_code, 201)
+        detail_url = f"{url}{created.json()['id']}/"
+        for field, coordinate in points.items():
+            self.assertEqual(self.client.get(detail_url).json()[field], coordinate)
+
+        updated = self.client.patch(detail_url, {"end_latitude": "15.200000"}, content_type="application/json")
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["start_latitude"], points["start_latitude"])
+        self.assertEqual(updated.json()["end_latitude"], "15.200000")
+
+        legacy = self.client.post(url, {**details, "name": "Route without points"})
+        self.assertEqual(legacy.status_code, 201)
+        self.assertIsNone(legacy.json()["start_latitude"])
 
     @override_settings(TRACKER_API_TOKEN="tracker-test-token")
     def test_tracker_writes_with_token_and_operator_reads_per_unit(self):

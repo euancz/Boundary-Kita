@@ -101,15 +101,30 @@ class JeepneyViewSet(FleetViewSet):
 
 
 class DriverViewSet(FleetViewSet):
-    queryset = Driver.objects.filter(archived=False).defer("photo").select_related("jeepney").order_by("name", "id")
+    queryset = (
+        Driver.objects.filter(archived=False).defer("photo", "license_photo", "national_id_photo")
+        .select_related("jeepney").order_by("name", "id")
+    )
     serializer_class = DriverSerializer
 
     @action(detail=True, methods=["get"])
     def photo(self, request, pk=None):
+        return self.image_response("photo")
+
+    @action(detail=True, methods=["get"], url_path="license-photo")
+    def license_photo(self, request, pk=None):
+        return self.image_response("license_photo")
+
+    @action(detail=True, methods=["get"], url_path="national-id-photo")
+    def national_id_photo(self, request, pk=None):
+        return self.image_response("national_id_photo")
+
+    def image_response(self, field):
         driver = self.get_object()
-        if not driver.photo_type:
+        content_type = getattr(driver, f"{field}_type")
+        if not content_type:
             raise Http404
-        response = HttpResponse(driver.photo, content_type=driver.photo_type)
+        response = HttpResponse(getattr(driver, field), content_type=content_type)
         response["Cache-Control"] = "private, no-store"
         return response
 

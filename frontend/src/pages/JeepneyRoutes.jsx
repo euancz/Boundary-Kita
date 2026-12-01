@@ -1,6 +1,7 @@
 import { useState } from "react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
+import RouteEndpointMap from "../components/RouteEndpointMap";
 import { Field, JeepneySelect } from "../components/FleetOptions";
 import { api, pesos } from "../api";
 import { useAction, useResource } from "../hooks";
@@ -11,9 +12,7 @@ export default function JeepneyRoutes() {
   const action = useAction();
   const [editing, setEditing] = useState(null);
 
-  function save(event) {
-    event.preventDefault();
-    const body = Object.fromEntries(new FormData(event.currentTarget));
+  function save(body) {
     action.run(async () => {
       await api(editing.id ? "routes/" + editing.id + "/" : "routes/", {
         method: editing.id ? "PATCH" : "POST", body,
@@ -49,20 +48,12 @@ export default function JeepneyRoutes() {
   return (
     <PageLayout title="Jeepney Routes">
       <div className="toolbar toolbar-end">
-        <button className="btn btn-yellow" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>
+        <button className="btn btn-navy" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>
       </div>
       <RecordsFeedback action={action} resources={[routes, units]} />
       {editing && (
-        <form className="storyboard-form management-form" key={editing.id || "new"} onSubmit={save}>
-          <h3>{editing.id ? "Edit Route" : "Add Route"}</h3>
-          <Field label="Route name"><input name="name" defaultValue={editing.name} maxLength={120} required /></Field>
-          <Field label="Fare (PHP)"><input name="fare" type="number" min="0" max="999999.99" step="0.01" defaultValue={editing.fare} required /></Field>
-          <Field label="Distance (km)"><input name="distance" type="number" min="0.01" max="999999.99" step="0.01" defaultValue={editing.distance} required /></Field>
-          <div className="form-actions">
-            <button className="btn btn-navy" disabled={action.busy}>Save route</button>
-            <button className="btn btn-gray" type="button" onClick={() => setEditing(null)} disabled={action.busy}>Cancel</button>
-          </div>
-        </form>
+        <RouteForm key={editing.id || "new"} route={editing} busy={action.busy}
+          onSave={save} onCancel={() => setEditing(null)} />
       )}
       {routes.data?.length === 0 && <p className="empty-state">No routes registered.</p>}
       {routes.data?.map((route) => (
@@ -93,5 +84,51 @@ export default function JeepneyRoutes() {
         </form>
       )}
     </PageLayout>
+  );
+}
+
+function RouteForm({ route, busy, onSave, onCancel }) {
+  const [points, setPoints] = useState({
+    start: route.start_latitude != null ? [route.start_latitude, route.start_longitude] : null,
+    end: route.end_latitude != null ? [route.end_latitude, route.end_longitude] : null,
+  });
+  const [pointError, setPointError] = useState("");
+
+  function submit(event) {
+    event.preventDefault();
+    const { start, end } = points;
+    if (Boolean(start) !== Boolean(end)) {
+      setPointError("Choose both the start and end points.");
+      return;
+    }
+    if (start && start[0] === end[0] && start[1] === end[1]) {
+      setPointError("Choose different start and end points.");
+      return;
+    }
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    onSave({ ...body, start_latitude: start?.[0] ?? null, start_longitude: start?.[1] ?? null,
+      end_latitude: end?.[0] ?? null, end_longitude: end?.[1] ?? null });
+  }
+
+  return (
+    <form className="storyboard-form grouped-form" onSubmit={submit}>
+      <section className="form-section" aria-labelledby="route-details-heading">
+        <h2 id="route-details-heading">{route.id ? "Edit Route" : "Add Route"}</h2>
+        <Field label="Route name"><input name="name" defaultValue={route.name} maxLength={120} required /></Field>
+        <div className="form-grid">
+          <Field label="Fare (PHP)"><input name="fare" type="number" min="0" max="999999.99" step="0.01" defaultValue={route.fare} required /></Field>
+          <Field label="Distance (km)"><input name="distance" type="number" min="0.01" max="999999.99" step="0.01" defaultValue={route.distance} required /></Field>
+        </div>
+      </section>
+      <RouteEndpointMap points={points} onChange={(selection) => {
+        setPoints(selection);
+        setPointError("");
+      }} />
+      {pointError && <p className="operation-error" role="alert">{pointError}</p>}
+      <div className="form-actions">
+        <button className="btn btn-navy" disabled={busy}>Save route</button>
+        <button className="btn btn-gray" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
+    </form>
   );
 }

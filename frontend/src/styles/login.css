@@ -2,21 +2,22 @@
   min-height: 100dvh;
   display: grid;
   align-items: center;
-  padding: clamp(24px, 5vw, 72px);
-  background: #edf2f8;
+  overflow: clip;
+  padding: clamp(16px, 4vh, 42px) clamp(24px, 5vw, 72px);
+  background: radial-gradient(ellipse at 50% 30%, #f8fbff, #e8eff7 80%);
 }
 
 .login-frame {
   display: grid;
   grid-template-columns: minmax(325px, 5fr) minmax(0, 6fr);
   width: min(100%, 1090px);
-  min-height: 540px;
+  min-height: 520px;
   margin-inline: auto;
   overflow: hidden;
   border: 1px solid #d7e2ee;
-  border-radius: 16px;
+  border-radius: 20px;
   background: #fff;
-  box-shadow: 0 12px 40px #112b4910;
+  box-shadow: 0 24px 64px #112b4914, 0 3px 10px #112b4908;
 }
 
 .login-panel {
@@ -60,35 +61,157 @@
   font-size: .92rem;
 }
 
+.login-form .login-submit:disabled { opacity: .75; }
+.login-screen--departing .login-form .login-submit { opacity: 1; }
+
 .login-artwork {
   display: grid;
   align-content: center;
   min-width: 0;
   margin: 0;
   padding: clamp(22px, 4.5vw, 62px);
-  border-left: 1px solid #d7e2ee;
-  background: #e4edf8;
+  border-inline-start: 1px solid #d7e2ee;
+  border-radius: 0 19px 19px 0;
+  background:
+    radial-gradient(ellipse at 52% 40%, #f6faff 2%, #eaf3fc 32%, transparent 68%),
+    linear-gradient(154deg, #e7effa, #d7e6f6);
   color: var(--navy-dark);
 }
 
-.login-artwork img { display: block; width: 100%; height: auto; }
+.login-scene {
+  --road-speed: 550ms;
+  --wheel-speed: 2.1s;
+  position: relative;
+  padding-block-end: 20px;
+}
+
+.login-road {
+  position: absolute;
+  inset: auto 0 0;
+  height: 35px;
+  border-block: 1px solid #aec3dc;
+  border-radius: 5px;
+  background: linear-gradient(#c9dbef, #dce8f5);
+}
+
+.login-road::after {
+  position: absolute;
+  inset: auto 0 7px;
+  height: 2px;
+  background: linear-gradient(to right, #8faac9 0 18px, transparent 18px) 0 0 / 33px 100% repeat-x;
+  content: "";
+  animation: login-road-motion var(--road-speed) linear infinite;
+}
+
+.login-jeepney {
+  width: 100%;
+}
+
+.login-jeepney-body {
+  position: relative;
+  filter: drop-shadow(0 7px 6px #142e4a24);
+  animation: login-jeepney-roll 2.6s ease-in-out infinite;
+}
+
+.login-jeepney-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Crop the two 100-pixel wheel rims from the original 1440 × 480 illustration. */
+.login-jeepney-body::before, .login-jeepney-body::after {
+  position: absolute;
+  top: 81.46%;
+  width: 6.9444%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background-image: var(--jeepney-art);
+  background-size: 1440% auto;
+  background-repeat: no-repeat;
+  content: "";
+  animation: login-wheel-spin var(--wheel-speed) linear infinite;
+}
+.login-jeepney-body::before { left: 25.47%; background-position: 23.63% 89.74%; }
+.login-jeepney-body::after { left: 81.6%; background-position: 83.96% 89.74%; }
 
 .login-artwork figcaption {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #b8cbe1;
+  margin-top: 13px;
   font-size: .79rem;
   font-weight: 620;
+}
+
+.login-screen--departing .login-frame { overflow: visible; }
+.login-screen--departing .login-artwork { position: relative; z-index: 1; }
+.login-screen--departing .login-scene { --road-speed: 320ms; --wheel-speed: 850ms; }
+.login-screen--departing .login-jeepney {
+  animation: login-drive-away var(--departure-duration) cubic-bezier(.48, .02, .72, .48) both;
+}
+
+@keyframes login-jeepney-roll {
+  0%, 100% { transform: translate3d(-6px, 0, 0); }
+  30% { transform: translate3d(2px, -2px, 0) rotate(-.35deg); }
+  62% { transform: translate3d(8px, 0, 0); }
+}
+
+@keyframes login-wheel-spin {
+  to { rotate: 1turn; }
+}
+
+@keyframes login-drive-away {
+  0% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-1.5%, 0, 0) rotate(-.35deg); }
+  100% { transform: translate3d(100vw, 0, 0); }
+}
+
+@keyframes login-road-motion {
+  to { background-position-x: -33px; }
+}
+
+.login-screen--loading { place-items: center; }
+.login-loading-panel {
+  display: grid;
+  justify-items: center;
+  gap: 17px;
+  width: min(100%, 340px);
+  padding: 30px 28px 26px;
+  border: 1px solid #d7e2ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 45px #112b4912;
+  animation: login-loading-in 220ms ease-out both;
+}
+.login-loading-panel p { margin: 0; }
+.login-loading-panel .login-scene {
+  --road-speed: 380ms;
+  --wheel-speed: 1.4s;
+  width: min(100%, 228px);
+  padding-block-end: 10px;
+}
+.login-loading-panel .login-road {
+  height: 19px;
+}
+.login-loading-panel .login-road::after { bottom: 4px; height: 1px; }
+
+@keyframes login-loading-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 690px) {
   .login-screen { padding: 15px; }
   .login-frame { grid-template-columns: 1fr; min-height: auto; max-width: 440px; }
   .login-panel { padding: 28px 20px 25px; gap: 26px; }
-  .login-artwork { padding: 14px 20px; border-left: 0; border-top: 1px solid #d7e2ee; }
-  .login-artwork img { max-width: 350px; margin-inline: auto; }
-  .login-artwork figcaption { margin-top: 5px; padding-top: 8px; }
+  .login-artwork { padding: 14px 20px; border-inline-start: 0; border-top: 1px solid #d7e2ee; border-radius: 0 0 19px 19px; }
+  .login-jeepney { width: min(100%, 310px); margin-inline: auto; }
+  .login-artwork figcaption { margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-screen--departing .login-jeepney, .login-road::after, .login-jeepney-body,
+  .login-jeepney-body::before, .login-jeepney-body::after, .login-loading-panel { animation: none; }
 }

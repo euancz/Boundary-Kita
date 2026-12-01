@@ -38,7 +38,7 @@ export default function JeepneyUnits() {
   return (
     <PageLayout title="Jeepney Units">
       <div className="toolbar toolbar-end">
-        <button className="btn btn-yellow" onClick={() => setEditing({})}>+ Add Jeepney</button>
+        <button className="btn btn-navy" onClick={() => setEditing({})}>+ Add Jeepney</button>
       </div>
       <RecordsFeedback action={action} resources={[units, routes]} />
       {editing && routes.data && (

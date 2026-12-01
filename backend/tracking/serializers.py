@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from io import BytesIO
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
@@ -10,13 +10,24 @@ from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
 
 
 class RouteSerializer(serializers.ModelSerializer):
+    coordinate_fields = ("start_latitude", "start_longitude", "end_latitude", "end_longitude")
+
     class Meta:
         model = Route
-        fields = ["id", "name", "fare", "distance"]
+        fields = ["id", "name", "fare", "distance", "start_latitude", "start_longitude", "end_latitude", "end_longitude"]
         extra_kwargs = {
             "fare": {"min_value": Decimal("0")},
             "distance": {"min_value": Decimal("0.01")},
         }
+
+    def validate(self, attrs):
+        coordinates = [attrs.get(field, getattr(self.instance, field, None)) for field in self.coordinate_fields]
+        if any(value is not None for value in coordinates):
+            if any(value is None for value in coordinates):
+                raise serializers.ValidationError("Choose both the start and end points on the map.")
+            if coordinates[:2] == coordinates[2:]:
+                raise serializers.ValidationError("Choose different start and end points.")
+        return attrs
 
 
 class FleetSerializer(serializers.ModelSerializer):
@@ -42,17 +53,38 @@ class DriverSerializer(FleetSerializer):
     unit_no = serializers.CharField(source="jeepney.unit_no", read_only=True, default=None)
     photo = serializers.ImageField(write_only=True, required=False)
     photo_url = serializers.SerializerMethodField()
+    license_photo = serializers.ImageField(write_only=True, required=False)
+    license_photo_url = serializers.SerializerMethodField()
+    national_id_photo = serializers.ImageField(write_only=True, required=False)
+    national_id_photo_url = serializers.SerializerMethodField()
+
+    image_limits = {"photo": (2, 640), "license_photo": (5, 1600), "national_id_photo": (5, 1600)}
+    required_documents = {
+        "license_photo": "Upload a photo of the driver's license.",
+        "national_id_photo": "Upload a photo of the national ID.",
+    }
 
     class Meta:
         model = Driver
         fields = [
             "id", "name", "address", "contact", "license", "license_expiry",
-            "jeepney", "unit_no", "photo", "photo_url",
+            "jeepney", "unit_no", "photo", "photo_url", "license_photo", "license_photo_url",
+            "national_id_photo", "national_id_photo_url",
         ]
 
     def get_photo_url(self, driver):
         if driver.photo_type:
             return reverse("driver-photo", args=[driver.pk])
+        return None
+
+    def get_license_photo_url(self, driver):
+        if driver.license_photo_type:
+            return reverse("driver-license-photo", args=[driver.pk])
+        return None
+
+    def get_national_id_photo_url(self, driver):
+        if driver.national_id_photo_type:
+            return reverse("driver-national-id-photo", args=[driver.pk])
         return None
 
     def validate_jeepney(self, jeepney):
@@ -63,28 +95,48 @@ class DriverSerializer(FleetSerializer):
         return jeepney
 
     def to_internal_value(self, data):
-        upload = data.get("photo") if isinstance(data, Mapping) else None
-        if upload is not None and getattr(upload, "size", 0) > 2 * 1024 * 1024:
-            raise serializers.ValidationError({"photo": "The photo must be 2 MB or smaller."})
+        if isinstance(data, Mapping):
+            errors = {
+                field: f"The photo must be {max_mb} MB or smaller."
+                for field, (max_mb, _) in self.image_limits.items()
+                if getattr(data.get(field), "size", 0) > max_mb * 1024 * 1024
+            }
+            if errors:
+                raise serializers.ValidationError(errors)
         return super().to_internal_value(data)
 
     def validate(self, attrs):
-        upload = attrs.pop("photo", None)
-        if upload:
+        missing = {
+            field: message
+            for field, message in self.required_documents.items()
+            if field not in attrs and not getattr(self.instance, f"{field}_type", None)
+        }
+        if missing:
+            raise serializers.ValidationError(missing)
+
+        for field, (_, max_side) in self.image_limits.items():
+            if field in attrs:
+                attrs[field] = self.encode_image(attrs[field], field, max_side)
+                attrs[f"{field}_type"] = "image/jpeg"
+        return attrs
+
+    @staticmethod
+    def encode_image(upload, field, max_side):
+        try:
             with Image.open(upload) as image:
                 if image.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise serializers.ValidationError({"photo": "Choose a JPEG, PNG, or WebP image."})
+                    raise serializers.ValidationError({field: "Choose a JPEG, PNG, or WebP image."})
                 if image.width * image.height > 16_000_000:
-                    raise serializers.ValidationError({"photo": "Choose a smaller image."})
-                try:
-                    image.load()
-                    output = BytesIO()
-                    image.thumbnail((640, 640))
-                    image.convert("RGB").save(output, format="JPEG", quality=88)
-                except (OSError, ValueError, UnidentifiedImageError) as exc:
-                    raise serializers.ValidationError({"photo": "Unable to read the image."}) from exc
-            attrs.update(photo=output.getvalue(), photo_type="image/jpeg")
-        return attrs
+                    raise serializers.ValidationError({field: "Choose a smaller image."})
+                image.load()
+                if field != "photo":
+                    ImageOps.exif_transpose(image, in_place=True)
+                image.thumbnail((max_side, max_side))
+                output = BytesIO()
+                image.convert("RGB").save(output, format="JPEG", quality=88)
+                return output.getvalue()
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            raise serializers.ValidationError({field: "Unable to read the image."}) from exc
 
 
 class RegisteredFleetSerializer(serializers.ModelSerializer):

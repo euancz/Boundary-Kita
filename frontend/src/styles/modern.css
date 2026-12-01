@@ -8,7 +8,7 @@
   --navy: #19385c;
   --navy-dark: #112b49;
   --sidebar: #112b49;
-  --accent: #e5a51a;
+  --accent: #86b4e7;
 }
 
 .brand {
@@ -239,7 +239,7 @@
 .gps-summary dd { margin: 0; font-size: .84rem; font-weight: 610; overflow-wrap: anywhere; }
 .panel-link { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; color: #fff; font-size: .83rem; font-weight: 650; text-decoration: none; }
 .panel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.panel-link:focus-visible { outline-color: var(--accent); }
+.panel-link:focus-visible { outline-color: var(--navy); }
 
 .shortcut-grid {
   display: grid;
@@ -281,10 +281,8 @@
 }
 
 .btn-navy { background: var(--navy); color: #fff; }
-.btn-yellow { background: var(--accent); color: var(--navy-dark); }
 .btn-green { background: #2c674c; color: #fff; }
 .btn-navy:hover:not(:disabled) { background: var(--navy-dark); }
-.btn-yellow:hover:not(:disabled) { background: #edb53c; }
 .btn-green:hover:not(:disabled) { background: #21533c; }
 .btn-gray, .gps-refresh, .gps-center-btn { border-color: var(--field-line); background: var(--surface); color: var(--navy-dark); }
 .btn-gray:hover, .gps-refresh:hover:not(:disabled), .gps-center-btn:hover:not(:disabled) { background: #ebf1f8; }
@@ -293,7 +291,7 @@
 .btn:disabled, .gps-refresh:disabled, .gps-center-btn:disabled { opacity: .5; }
 
 .toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-.toolbar > .btn-yellow:last-child { margin-inline-start: auto; }
+.toolbar > .btn-navy:last-child { margin-inline-start: auto; }
 .toolbar-end { justify-content: end; }
 .toolbar > input[type="search"] { width: min(100%, 340px); }
 .toolbar .form-field { width: min(100%, 200px); }
@@ -325,6 +323,36 @@
   background: var(--surface);
 }
 .storyboard-form h3 { margin: 0; font-size: 1.03rem; }
+.grouped-form { max-width: 760px; gap: 24px; }
+.form-section { display: grid; gap: 14px; }
+.form-section + .form-section { padding-top: 20px; border-top: 1px solid var(--line); }
+.form-section h2 { margin: 0; color: var(--navy-dark); font-size: 1.08rem; }
+.form-section .page-note { margin: 0; line-height: 1.45; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-grid-wide { grid-column: 1 / -1; }
+.driver-document-field { display: grid; align-content: start; gap: 7px; min-width: 0; }
+.driver-document-links { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 9px; color: var(--muted); font-size: .8rem; }
+.driver-document-link { color: var(--navy); font-size: .83rem; font-weight: 650; text-underline-offset: 2px; }
+.driver-document-link:hover { color: var(--navy-dark); }
+.grouped-form .form-actions { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.route-point {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--navy-dark);
+  text-align: start;
+}
+.route-point[aria-pressed="true"] { border-color: var(--navy); background: #ebf1f8; }
+.route-point strong { font-size: .87rem; }
+.route-point span { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.route-map-panel { min-width: 0; border: 1px solid var(--field-line); border-radius: 7px; }
+.route-map { z-index: 0; width: 100%; height: clamp(265px, 44vh, 400px); border-radius: inherit; }
+.route-map.leaflet-grab { cursor: crosshair; }
+.route-clear-points { justify-self: start; }
 .assignment-form { margin-top: 22px; }
 .assignment-form > .btn { justify-self: start; }
 .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 3px; }
@@ -425,8 +453,9 @@
   .gps-leaflet-map { height: 365px; }
   .toolbar > input[type="search"] { width: 100%; }
   .toolbar .form-field { flex: 1 1 135px; width: auto; }
-  .toolbar > .btn-yellow:last-child { margin-inline-start: 0; }
-  .toolbar-end > .btn-yellow:last-child { margin-inline-start: auto; }
+  .toolbar > .btn-navy:last-child { margin-inline-start: 0; }
+  .toolbar-end > .btn-navy:last-child { margin-inline-start: auto; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
   .photo-upload .form-field { width: 100%; }
 }
 

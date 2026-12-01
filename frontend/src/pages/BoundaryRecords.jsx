@@ -71,7 +71,7 @@ export default function BoundaryRecords() {
             <option value="unpaid">Unpaid</option>
           </select>
         </Field>
-        <button className="btn btn-yellow" onClick={() => setAdding(true)}
+        <button className="btn btn-navy" onClick={() => setAdding(true)}
           disabled={action.busy || !drivers.data?.length || !units.data?.length}>+ Add Boundary</button>
       </div>
       <RecordsFeedback resources={[records, drivers, units]} action={action} />

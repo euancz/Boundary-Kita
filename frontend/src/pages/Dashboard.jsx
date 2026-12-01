@@ -80,7 +80,8 @@ export default function Dashboard() {
           {report && Number.isFinite(report.getTime()) && (
             <dl className="gps-summary">
               <div><dt>Jeepney</dt><dd>{tracker.data.jeepney}</dd></div>
-              <div><dt>Reported speed</dt><dd>{tracker.data.speed} km/h</dd></div>
+              <div><dt>Latitude</dt><dd>{tracker.data.latitude}</dd></div>
+              <div><dt>Longitude</dt><dd>{tracker.data.longitude}</dd></div>
               <div><dt>Received</dt><dd><time dateTime={tracker.data.recorded_at}>{reportDate.format(report)}</time></dd></div>
             </dl>
           )}

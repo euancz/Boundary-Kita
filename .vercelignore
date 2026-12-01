@@ -1,0 +1,6 @@
+backend/.env
+backend/*.sqlite3
+backend/*.sqlite3-*
+**/__pycache__/
+arduino/
+android/

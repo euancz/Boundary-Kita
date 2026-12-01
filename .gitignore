@@ -1,0 +1,3 @@
+/backend/.env
+/backend/staticfiles/
+/arduino/BoundaryKitaTracker/TrackerSettings.h

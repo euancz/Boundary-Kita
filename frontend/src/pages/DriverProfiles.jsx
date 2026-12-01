@@ -28,7 +28,7 @@ export default function DriverProfiles() {
       <div className="toolbar">
         <input type="search" placeholder="Search drivers" aria-label="Search drivers"
           value={search} onChange={(event) => setSearch(event.target.value)} />
-        <Link to="/drivers/add" className="btn btn-yellow">+ Add Driver</Link>
+        <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
       <RecordsFeedback resources={[drivers]} action={action} />
       {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
@@ -42,6 +42,14 @@ export default function DriverProfiles() {
             <small>License {driver.license} · Expires {driver.license_expiry}</small>
             <small>{driver.unit_no ? "Unit " + driver.unit_no : "Unassigned"} · {driver.contact}</small>
             <small>{driver.address}</small>
+            <div className="driver-document-links">
+              {driver.license_photo_url ? (
+                <a className="driver-document-link" href={driver.license_photo_url} target="_blank" rel="noreferrer">View driver’s license</a>
+              ) : <span>Driver’s license photo missing</span>}
+              {driver.national_id_photo_url ? (
+                <a className="driver-document-link" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">View national ID</a>
+              ) : <span>National ID photo missing</span>}
+            </div>
           </div>
           <div className="record-actions">
             <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>

@@ -1,4 +1,5 @@
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -7,6 +8,14 @@ class Route(models.Model):
     name = models.CharField(max_length=120, unique=True)
     fare = models.DecimalField(max_digits=8, decimal_places=2)
     distance = models.DecimalField(max_digits=8, decimal_places=2)
+    start_latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True,
+                                         validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    start_longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True,
+                                          validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    end_latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True,
+                                       validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    end_longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True,
+                                        validators=[MinValueValidator(-180), MaxValueValidator(180)])
 
     def __str__(self):
         return self.name
@@ -64,6 +73,10 @@ class Driver(models.Model):
     jeepney = models.ForeignKey(Jeepney, on_delete=models.PROTECT, blank=True, null=True)
     photo = models.BinaryField(blank=True, null=True)
     photo_type = models.CharField(max_length=20, blank=True)
+    license_photo = models.BinaryField(blank=True, null=True)
+    license_photo_type = models.CharField(max_length=20, blank=True)
+    national_id_photo = models.BinaryField(blank=True, null=True)
+    national_id_photo_type = models.CharField(max_length=20, blank=True)
     archived = models.BooleanField(default=False)
 
     def __str__(self):

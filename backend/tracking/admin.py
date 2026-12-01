@@ -17,11 +17,11 @@ class JeepneyAdmin(admin.ModelAdmin):
 
 @admin.register(GPSLog)
 class GPSLogAdmin(admin.ModelAdmin):
+    exclude = ('speed',)
     list_display = (
         'jeepney',
         'latitude',
         'longitude',
-        'speed',
         'recorded_at'
     )
     list_filter = ('jeepney',)

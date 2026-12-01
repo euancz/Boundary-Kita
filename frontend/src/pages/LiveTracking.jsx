@@ -12,7 +12,6 @@ import L from "leaflet";
 import {
   BusFront,
   MapPinned,
-  Gauge,
   Clock3,
   LocateFixed,
   RefreshCw,
@@ -175,22 +174,10 @@ function TrackingPanel({ unitId }) {
 
           <div className="gps-detail-card">
             <div className="gps-detail-icon">
-              <Gauge size={21} />
-            </div>
-            <div>
-              <small>Reported Speed</small>
-              <strong>
-                {location ? location.speed : "--"} km/h
-              </strong>
-            </div>
-          </div>
-
-          <div className="gps-detail-card">
-            <div className="gps-detail-icon">
               <MapPinned size={21} />
             </div>
             <div>
-              <small>GPS Coordinates</small>
+              <small>Latitude, Longitude</small>
               <strong>
                 {position
                   ? `${position[0].toFixed(6)}, ${position[1].toFixed(6)}`
@@ -271,7 +258,8 @@ function TrackingPanel({ unitId }) {
               <Marker position={position} icon={jeepneyIcon}>
                 <Popup>
                   <strong>{location.jeepney}</strong>
-                  <p>Speed: {location.speed} km/h</p>
+                  <p>Latitude: {position[0].toFixed(6)}</p>
+                  <p>Longitude: {position[1].toFixed(6)}</p>
                   <p>
                     Reported:{" "}
                     {reportTime?.toLocaleString() || "Unknown"}
