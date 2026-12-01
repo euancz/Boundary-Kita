@@ -13,6 +13,7 @@ router.register("boundaries", operations.BoundaryViewSet, basename="boundary")
 router.register("requests", operations.BorrowRequestViewSet, basename="borrow-request")
 
 urlpatterns = [
+    path("driver/shifts/<int:pk>/", driver_portal.shift),
     path("driver/map/", driver_portal.map_catalog),
     path("driver/location/", driver_location),
     path("driver/register/", driver_portal.register),

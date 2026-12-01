@@ -19,7 +19,10 @@ INVITE_SALT = "tracking.driver-registration"
 
 
 def available_units(day):
-    booked = BorrowRequest.objects.filter(date=day, status=BorrowRequest.Status.APPROVED)
+    conflicts = Q(date=day)
+    if day == timezone.localdate():
+        conflicts |= Q(started_at__isnull=False, returned_at__isnull=True)
+    booked = BorrowRequest.objects.filter(conflicts, status=BorrowRequest.Status.APPROVED)
     return Jeepney.objects.filter(archived=False, status="active").exclude(pk__in=booked.values("jeepney_id"))
 
 
@@ -29,7 +32,7 @@ def map_catalog(request):
     if not is_driver(request.user) or request.user.driveraccount.driver.archived:
         return Response({"detail": "Active driver account required."}, status=403)
     driver = request.user.driveraccount.driver
-    borrowed = driver.borrowrequest_set.filter(date=timezone.localdate(), status=BorrowRequest.Status.APPROVED)
+    borrowed = trackable_bookings(driver)
     tracked = set(borrowed.values_list("jeepney_id", flat=True))
     tracked.add(driver.jeepney_id)
     units = Jeepney.objects.filter(Q(status="active") | Q(pk__in=tracked), archived=False).order_by("unit_no")
@@ -37,6 +40,47 @@ def map_catalog(request):
         "units": [{**unit, "trackable": unit["id"] in tracked} for unit in units.values("id", "unit_no", "route")],
         "routes": RouteSerializer(Route.objects.filter(pk__in=units.values("route_id")), many=True).data,
     })
+
+
+def trackable_bookings(driver):
+    return driver.borrowrequest_set.filter(
+        Q(date=timezone.localdate()) | Q(started_at__isnull=False),
+        status=BorrowRequest.Status.APPROVED, returned_at__isnull=True,
+    )
+
+
+@never_cache
+@api_view(["POST"])
+@transaction.atomic
+def shift(request, pk):
+    if not is_driver(request.user) or request.user.driveraccount.driver.archived:
+        return Response({"detail": "Active driver account required."}, status=403)
+    driver = Driver.objects.select_for_update().get(pk=request.user.driveraccount.driver_id)
+    booking = driver.borrowrequest_set.select_for_update().filter(pk=pk, status=BorrowRequest.Status.APPROVED).first()
+    if not booking:
+        return Response({"detail": "Approved booking not found."}, status=404)
+    unit = Jeepney.objects.select_for_update().get(pk=booking.jeepney_id)
+    action = request.data.get("action")
+    if action == "start":
+        if booking.returned_at:
+            return Response({"detail": "This jeepney was already returned."}, status=409)
+        if not booking.started_at:
+            if booking.date != timezone.localdate() or unit.archived or unit.status != "active":
+                return Response({"detail": "Check out an active jeepney on its booking date."}, status=409)
+            if BorrowRequest.objects.filter(Q(driver=driver) | Q(jeepney=unit),
+                                            started_at__isnull=False, returned_at__isnull=True).exists():
+                return Response({"detail": "Return the jeepney on the open shift first."}, status=409)
+            booking.started_at = timezone.now()
+            booking.save(update_fields=["started_at"])
+    elif action == "return":
+        if not booking.started_at:
+            return Response({"detail": "Check out this jeepney first."}, status=409)
+        if not booking.returned_at:
+            booking.returned_at = timezone.now()
+            booking.save(update_fields=["returned_at"])
+    else:
+        return Response({"detail": "Choose start or return."}, status=400)
+    return Response(BorrowRequestSerializer(booking).data)
 
 
 def is_driver(user):
@@ -116,6 +160,8 @@ def portal(request):
         "name": driver.name,
         "balance": str(unpaid.aggregate(total=Sum("amount"))["total"] or 0),
         "unpaid": list(unpaid.order_by("-date", "-id").values("id", "date", "amount", "jeepney__unit_no")),
+        "payments": list(BoundaryRecord.objects.filter(driver=driver, paid_at__isnull=False)
+                         .order_by("-paid_at", "-id").values("id", "date", "amount", "paid_at", "jeepney__unit_no")),
         "requests": BorrowRequestSerializer(requests, many=True).data,
         "date": day.isoformat(),
         "units": list(available_units(day).order_by("unit_no").values("id", "unit_no", "plate_no", "daily_boundary")),

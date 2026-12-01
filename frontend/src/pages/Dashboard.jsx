@@ -72,6 +72,12 @@ export default function Dashboard() {
             </span>
             <ArrowRight size={16} className="shortcut-arrow" aria-hidden="true" />
           </Link>
+          <Link className="queue-row" to="/requests?status=stale">
+            <span className="shortcut-icon"><MapPinned size={18} aria-hidden="true" /></span>
+            <span className="shortcut-label"><strong>Stale GPS</strong>
+              <small>{overview.data ? `${overview.data.stale_shifts} active shifts without a report in 10 minutes` : "View active shifts"}</small>
+            </span><ArrowRight size={16} className="shortcut-arrow" aria-hidden="true" />
+          </Link>
         </section>
 
         <section className="operations-panel tracking-panel" aria-labelledby="gps-heading">

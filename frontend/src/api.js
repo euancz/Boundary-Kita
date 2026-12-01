@@ -18,7 +18,7 @@ export async function api(path, { method = "GET", body, signal } = {}) {
       window.dispatchEvent(new Event("session-expired"));
     }
     const message = data?.error || data?.detail || formatErrors(data);
-    throw new Error(message || `Request failed (${response.status}).`);
+    throw Object.assign(new Error(message || `Request failed (${response.status}).`), { status: response.status });
   }
   if (!data) throw new Error("Django returned an unexpected response.");
   return data;

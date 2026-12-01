@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import PaginatedList from "../components/PaginatedList";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +17,19 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
   const action = useAction();
   const [selected, setSelected] = useState(null);
   const data = portal.data;
+  const [shift, setShift] = useState(null);
+
+  function updateShift() {
+    const { request, operation } = shift;
+    setShift(null);
+    action.run(async () => {
+      try {
+        await api(`driver/shifts/${request.id}/`, { method: "POST", body: { action: operation } });
+      } finally {
+        portal.reload();
+      }
+    }, operation === "start" ? "Jeepney checked out." : "Jeepney returned.");
+  }
 
   function borrow(event) {
     event.preventDefault();
@@ -55,6 +69,15 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
               <span>Unit {record.jeepney__unit_no} · {record.date}</span><strong>{pesos(record.amount)}</strong>
             </div>}</PaginatedList>}
         </section>}
+        {view === "balance" && <section className="operations-panel driver-section">
+          <h2>Payment history</h2>
+          {!data.payments.length && <p className="page-note">No payments recorded yet.</p>}
+          <PaginatedList items={data.payments} label="Payment history">{record => <div className="driver-line" key={record.id}>
+            <div><strong>Unit {record.jeepney__unit_no}</strong><p>Booking date {record.date}</p>
+              <p>Paid {new Date(record.paid_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}</p></div>
+            <strong>{pesos(record.amount)}</strong>
+          </div>}</PaginatedList>
+        </section>}
         {view === "borrow" && <section className="operations-panel driver-section">
           <Field label="Borrow date"><input type="date" value={day} min={todayInManila()}
             onChange={event => { if (event.target.value) { setDay(event.target.value); setSelected(null); } }} /></Field>
@@ -79,9 +102,17 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
           {data.requests.length === 0 && <p className="page-note">No borrow requests yet.</p>}
           <PaginatedList items={data.requests} label="My borrow requests">{request => <div className="driver-line" key={request.id}>
             <div><strong>Unit {request.unit_no}</strong><p>{request.date} · {request.reason}</p></div>
-            <span className="status-label status-neutral unit-status">{request.status}</span>
+            <span className="status-label status-neutral unit-status">{request.shift_state}</span>
+            {request.shift_state === "reserved" && request.date === todayInManila() &&
+              <button className="btn btn-navy" disabled={action.busy} onClick={() => setShift({ request, operation: "start" })}>Check out</button>}
+            {["on road", "overdue"].includes(request.shift_state) &&
+              <button className="btn btn-gray" disabled={action.busy} onClick={() => setShift({ request, operation: "return" })}>Return jeepney</button>}
           </div>}</PaginatedList>
         </section>}
       </>}
+      {shift && <ConfirmationModal title={shift.operation === "start" ? "Check out jeepney?" : "Return jeepney?"}
+        confirmLabel={shift.operation === "start" ? "Check out" : "Return jeepney"} onCancel={() => setShift(null)} onConfirm={updateShift}>
+        {shift.operation === "start" ? "Start" : "End"} your shift with unit {shift.request.unit_no}.
+      </ConfirmationModal>}
   </PageLayout>;
 }

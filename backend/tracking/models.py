@@ -1,4 +1,6 @@
 
+from datetime import timedelta
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.conf import settings
 from django.db import models
@@ -118,3 +120,30 @@ class BorrowRequest(models.Model):
     date = models.DateField(default=timezone.localdate)
     reason = models.CharField(max_length=500)
     status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
+
+    started_at = models.DateTimeField(null=True, blank=True)
+    returned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=[field], condition=models.Q(started_at__isnull=False, returned_at__isnull=True),
+                                    name=f"one_open_shift_per_{field}")
+            for field in ("driver", "jeepney")
+        ]
+
+    @property
+    def shift_state(self):
+        if self.status != self.Status.APPROVED:
+            return self.status
+        if self.returned_at:
+            return "returned"
+        past = self.date < timezone.localdate()
+        if self.started_at:
+            return "overdue" if past else "on road"
+        return "missed" if past else "reserved"
+
+    @classmethod
+    def stale_shifts(cls):
+        cutoff = timezone.now() - timedelta(minutes=10)
+        recent = GPSLog.objects.filter(jeepney_id=models.OuterRef("jeepney_id"), recorded_at__gte=cutoff)
+        return cls.objects.filter(started_at__lt=cutoff, returned_at__isnull=True).filter(~models.Exists(recent))

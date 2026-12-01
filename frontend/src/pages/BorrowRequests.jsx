@@ -8,19 +8,20 @@ import { DriverSelect, Field, JeepneySelect } from "../components/FleetOptions";
 import { api, todayInManila } from "../api";
 import { useAction, useResource } from "../hooks";
 
-const statusLabels = { pending: "Pending", approved: "Approved", declined: "Declined" };
+const statusLabels = { pending: "Pending", approved: "Approved", declined: "Declined", reserved: "Reserved", "on road": "On road", overdue: "Overdue", returned: "Returned", missed: "Missed", stale: "Stale GPS" };
 const statusClasses = { pending: "status-unpaid", approved: "status-paid", declined: "status-neutral" };
 
 export default function BorrowRequests() {
-  const requests = useResource("requests/");
+
   const drivers = useResource("drivers/");
   const units = useResource("jeepneys/");
   const action = useAction();
   const [filters, setFilters] = useSearchParams();
   const status = filters.get("status");
   const statusFilter = Object.hasOwn(statusLabels, status) ? status : "";
+  const requests = useResource("requests/");
   const [adding, setAdding] = useState(false);
-  const visibleRequests = requests.data?.filter((request) => !statusFilter || request.status === statusFilter);
+  const visibleRequests = requests.data?.filter((request) => !statusFilter || (statusFilter === "stale" && request.stale_gps) || request.status === statusFilter || request.shift_state === statusFilter);
 
   function save(event) {
     event.preventDefault();
@@ -83,7 +84,7 @@ export default function BorrowRequests() {
             <small>{request.reason}</small>
           </div>
           <div className="record-actions">
-            <span className={"status-label " + statusClasses[request.status]}>{statusLabels[request.status]}</span>
+            <span className={"status-label " + statusClasses[request.status]}>{statusLabels[request.shift_state]}</span>
             {request.status === "pending" && (
               <RecordActions label={`request from ${request.driver_name} for unit ${request.unit_no} on ${request.date}`}>
                 <button className="btn btn-gray" disabled={action.busy}

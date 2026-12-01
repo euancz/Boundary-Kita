@@ -211,7 +211,9 @@ class BoundaryRecordSerializer(RegisteredFleetSerializer):
 
 
 class BorrowRequestSerializer(RegisteredFleetSerializer):
+    stale_gps = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = BorrowRequest
-        fields = ["id", "jeepney", "unit_no", "driver", "driver_name", "date", "reason", "status"]
-        read_only_fields = ["status"]
+        fields = ["id", "jeepney", "unit_no", "driver", "driver_name", "date", "reason", "status", "stale_gps", "shift_state", "started_at", "returned_at"]
+        read_only_fields = ["status", "shift_state", "started_at", "returned_at"]

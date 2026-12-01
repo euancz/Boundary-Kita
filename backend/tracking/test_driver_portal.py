@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import BytesIO
 from decimal import Decimal
 
@@ -64,8 +65,47 @@ class DriverPortalTests(TestCase):
         self.assertNotIn(unit.pk, [item["id"] for item in client.get(url).json()["units"]])
         operator.post(f"/api/boundaries/{data['unpaid'][0]['id']}/pay/")
         data = client.get(url).json()
+        self.assertEqual(len(data["payments"]), 1)
+        self.assertEqual(data["payments"][0]["jeepney__unit_no"], unit.unit_no)
+        self.assertTrue(data["payments"][0]["paid_at"])
         self.assertEqual(data["balance"], "0")
         self.assertEqual(data["requests"][0]["status"], "approved")
+
+    def test_shift_checkout_stale_tracking_and_late_return(self):
+        driver = Driver.objects.create(name="Driver", license="MNL", license_expiry="2030-01-01")
+        user = get_user_model().objects.create_user("driver")
+        DriverAccount.objects.create(user=user, driver=driver)
+        unit = Jeepney.objects.create(unit_no="01", plate_no="ABC")
+        booking = BorrowRequest.objects.create(driver=driver, jeepney=unit, status="approved")
+        operator = APIClient()
+        operator.force_login(get_user_model().objects.create_user("operator"))
+        client = APIClient()
+        client.force_login(user)
+        url = f"/api/driver/shifts/{booking.pk}/"
+        def shift(action):
+            return client.post(url, {"action": action}, format="json")
+        self.assertEqual(shift("return").status_code, 409)
+        started = shift("start").json()
+        self.assertEqual(started["shift_state"], "on road")
+        self.assertEqual(shift("start").json()["started_at"], started["started_at"])
+        booking.date = timezone.localdate() - timedelta(days=1)
+        booking.started_at = timezone.now() - timedelta(hours=12)
+        booking.save(update_fields=["date", "started_at"])
+        self.assertEqual(operator.get("/api/dashboard/").json()["stale_shifts"], 1)
+        request = operator.get("/api/requests/").json()[0]
+        self.assertEqual(request["shift_state"], "overdue")
+        self.assertTrue(request["stale_gps"])
+        self.assertFalse(client.get("/api/driver/portal/").json()["units"])
+        GPSLog.objects.create(jeepney=unit, latitude=15, longitude=120)
+        gps_url = f"/api/driver/location/?jeepney_id={unit.pk}"
+        self.assertEqual(client.get(gps_url).json()["jeepney"], unit.unit_no)
+        self.assertEqual(operator.get("/api/dashboard/").json()["stale_shifts"], 0)
+        returned = shift("return").json()
+        self.assertEqual(returned["shift_state"], "returned")
+        self.assertEqual(shift("return").json()["returned_at"], returned["returned_at"])
+        self.assertEqual(shift("start").status_code, 409)
+        self.assertEqual(client.get(gps_url).status_code, 403)
+        self.assertEqual(client.get("/api/driver/portal/").json()["units"][0]["id"], unit.pk)
 
     def test_existing_profile_requires_operator_invitation(self):
         existing = Driver.objects.create(name="Existing", license="ABCD", license_expiry="2030-01-01")

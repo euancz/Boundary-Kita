@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta
 
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Exists, OuterRef, Sum
 from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.utils import timezone
@@ -82,6 +82,7 @@ def dashboard(request):
         "drivers": Driver.objects.filter(archived=False).count(),
         "pending": BorrowRequest.objects.filter(status=BorrowRequest.Status.PENDING).count(),
         "boundary_today": str(total or 0),
+        "stale_shifts": BorrowRequest.stale_shifts().count(),
         "unpaid_today": {"count": unpaid["count"], "amount": str(unpaid["total"] or 0)},
     })
 
@@ -186,6 +187,11 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
     queryset = BorrowRequest.objects.select_related("driver", "jeepney").order_by("-date", "-id")
     serializer_class = BorrowRequestSerializer
 
+    def get_queryset(self):
+        if self.action == "list":
+            return self.queryset.annotate(stale_gps=Exists(BorrowRequest.stale_shifts().filter(pk=OuterRef("pk"))))
+        return super().get_queryset()
+
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def decision(self, request, pk=None):
@@ -198,6 +204,10 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
             borrow_request.refresh_from_db()
             if borrow_request.status == status:
                 return Response(self.get_serializer(borrow_request).data)
+            if borrow_request.date == timezone.localdate() and self.queryset.filter(
+                jeepney=unit, started_at__isnull=False, returned_at__isnull=True,
+            ).exists():
+                return Response({"detail": "This jeepney still has an open shift."}, status=409)
             if unit.daily_boundary is None:
                 raise ValidationError("Set this jeepney’s daily boundary in Jeepney Units before approving.")
             if self.queryset.filter(jeepney_id=borrow_request.jeepney_id, date=borrow_request.date,

@@ -142,7 +142,10 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
         }
         setError("");
       } catch (failure) {
-        if (!controller.signal.aborted) setError(failure.message);
+        if (!controller.signal.aborted) {
+          if ([401, 403].includes(failure.status)) setLocation(null);
+          setError(failure.message);
+        }
       } finally {
         if (!controller.signal.aborted) {
           setLastChecked(new Date());
@@ -187,13 +190,16 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
   const isRecent =
     reportAge !== null &&
     reportAge >= 0 &&
-    reportAge < 60000;
+    reportAge <= 600000;
+  const minutes = Math.max(0, Math.floor(reportAge / 60000));
+  const freshness = minutes < 1 ? "Updated just now" : minutes < 60 ? `Updated ${minutes} min ago`
+    : minutes < 1440 ? `Updated ${Math.floor(minutes / 60)} hr ago` : `Updated ${Math.floor(minutes / 1440)} days ago`;
 
   const status = !location
     ? (loading ? "Checking for GPS reports…" : "No GPS reports yet")
     : isRecent
-      ? "Recent GPS report"
-      : "Last report is old";
+      ? freshness
+      : `Stale GPS - ${freshness}`;
 
   return (
     <div className="gps-workspace">
@@ -332,7 +338,8 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
               </CircleMarker>
             </>}
             {position && (
-              <Marker position={position} icon={jeepneyIcon} alt={`Jeepney ${location.jeepney}`}>
+              <Marker position={position} icon={jeepneyIcon} opacity={isRecent ? 1 : 0.5} alt={`Jeepney ${location.jeepney}`}>
+                <Tooltip permanent direction="bottom">{status}</Tooltip>
                 <Popup>
                   <strong>{location.jeepney}</strong>
                   <p>Latitude: {position[0].toFixed(6)}</p>
