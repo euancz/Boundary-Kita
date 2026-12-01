@@ -16,8 +16,7 @@ from rest_framework import mixins, viewsets
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from django.core import signing
-from .driver_portal import INVITE_SALT, OperatorOnly, is_driver
+from .driver_portal import OperatorOnly, is_driver
 from rest_framework.response import Response
 
 from .models import BoundaryPayment, BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
@@ -113,13 +112,6 @@ class DriverViewSet(FleetViewSet):
         .select_related("jeepney").order_by("name", "id")
     )
     serializer_class = DriverSerializer
-
-    @action(detail=True, methods=["post"])
-    def invitation(self, request, pk=None):
-        driver = self.get_object()
-        if hasattr(driver, "driveraccount"):
-            return Response({"detail": "This driver already has an account."}, status=409)
-        return Response({"invitation": signing.dumps(driver.pk, salt=INVITE_SALT)})
 
     @action(detail=True, methods=["get"])
     def photo(self, request, pk=None):

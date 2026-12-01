@@ -52,7 +52,7 @@ export default function JeepneyRoutes() {
 
   return (
     <PageLayout title="Jeepney Routes">
-      <RecordsFeedback action={action} resources={[routes, units]} />
+      <RecordsFeedback resources={[routes, units]} />
       {units.data?.length > 0 && routes.data?.length > 0 && (
         <form className="storyboard-form assignment-form" onSubmit={assign}>
           <h2>Assign route to a jeepney</h2>
@@ -93,7 +93,7 @@ export default function JeepneyRoutes() {
         </article>
       )}</PaginatedList>
       {selected && (
-        <ConfirmationModal title={`Remove ${selected.name}?`} confirmLabel="Remove route" destructive
+        <ConfirmationModal title={`Remove ${selected.name}?`} confirmLabel="Remove route" destructive confirmationText={selected.name}
           onCancel={() => setSelected(null)} onConfirm={() => remove(selected)}>
           This will remove the route from the fleet.
         </ConfirmationModal>

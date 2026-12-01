@@ -82,7 +82,7 @@ export default function PageLayout({ title, description, primaryAction, children
 
         <div className="sidebar-footer">
           <button type="button" className="sidebar-link logout-button"
-            onClick={() => action.run(signOut)} disabled={action.busy}>
+            onClick={() => action.run(signOut, "Signed out.")} disabled={action.busy}>
             <LogOut size={19} />
             <span>Log out</span>
           </button>
@@ -117,7 +117,6 @@ export default function PageLayout({ title, description, primaryAction, children
 
         <main className="app-content">
           {primaryAction && <div className="toolbar toolbar-end">{primaryAction}</div>}
-          {action.error && <p className="operation-error" role="alert">{action.error}</p>}
           {children}
         </main>
       </div>

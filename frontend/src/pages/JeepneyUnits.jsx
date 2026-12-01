@@ -58,7 +58,7 @@ export default function JeepneyUnits() {
 
   return (
     <PageLayout title="Jeepney Units" primaryAction={<button className="btn btn-navy" onClick={() => setEditing({})}>+ Add Jeepney</button>}>
-      <RecordsFeedback action={action} resources={[units, routes, bookings]} />
+      <RecordsFeedback resources={[units, routes, bookings]} />
       {editing && routes.data && (
         <form className="storyboard-form management-form" key={editing.id || "new"} onSubmit={save}>
           <h3>{editing.id ? "Edit Jeepney" : "Add Jeepney"}</h3>
@@ -116,7 +116,7 @@ export default function JeepneyUnits() {
           `Unit ${hold.unit_no} will be unavailable until released. Affected bookings: ${impacted(hold).map(item => item.driver_name + " (" + item.date + ")").join(", ") || "None"}.`}
       </ConfirmationModal>}
       {selected && (
-        <ConfirmationModal title={`Archive unit ${selected.unit_no}?`} confirmLabel="Archive unit" destructive
+        <ConfirmationModal title={`Archive unit ${selected.unit_no}?`} confirmLabel="Archive unit" destructive confirmationText={selected.unit_no}
           onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>
           Existing records for this jeepney will be kept.
         </ConfirmationModal>

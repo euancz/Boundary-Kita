@@ -36,7 +36,7 @@ export default function Login({ onLogin }) {
       const session = await api("session/login/", { method: "POST", body: { username, password } });
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       setTransition({ session, phase: reducedMotion ? "loading" : "departure" });
-    });
+    }, "Signed in.");
   }
 
   if (transition?.phase === "loading") return <LoginLoading />;
@@ -51,7 +51,6 @@ export default function Login({ onLogin }) {
           autoCapitalize="none" spellCheck={false} required disabled={departing} /></Field>
         <Field label="Password"><PasswordInput name="password" autoComplete="current-password"
           placeholder="Enter your password" required disabled={departing} /></Field>
-        {action.error && <p className="operation-error" role="alert">{action.error}</p>}
         <button className="btn btn-navy login-submit" type="submit" disabled={action.busy || departing}>
           {departing && <Check size={17} aria-hidden="true" />}
           {departing ? "Signed in" : action.busy ? "Signing in…" : "Sign in"}

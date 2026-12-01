@@ -53,7 +53,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
 
   const title = view === "borrow" ? "Available jeepneys" : view === "balance" ? "Boundary balance" : "Driver dashboard";
   return <PageLayout title={title}>
-      <RecordsFeedback resources={[portal]} action={action} />
+      <RecordsFeedback resources={[portal]} />
       {data && <>
         {view === "dashboard" && current && <section className="operations-panel shift-panel">
           <div className="section-header"><h2>Current shift</h2><span className="status-label status-neutral">{current.shift_state}</span></div>

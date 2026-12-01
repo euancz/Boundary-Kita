@@ -33,7 +33,27 @@ export default function Dashboard() {
   const report = tracker.data?.recorded_at ? new Date(tracker.data.recorded_at) : null;
 
   return (
-    <PageLayout title="Fleet overview" primaryAction={<Link className="btn btn-navy" to="/closeout">Daily closeout</Link>}>
+    <PageLayout title="Fleet overview">
+      <section aria-labelledby="overview-heading">
+        <div className="section-header">
+          <h2 id="overview-heading">Daily summary</h2>
+          <div className="topbar-tools"><p className="dashboard-date"><CalendarDays size={15} aria-hidden="true" />{dashboardDate.format(new Date())}</p>
+            <Link className="btn btn-navy" to="/closeout">Daily closeout</Link>
+          </div>
+        </div>
+        <RecordsFeedback resources={[overview]} layout="metrics" />
+        {overview.data && <dl className="overview-grid">
+          {stats.map(({ label, field, icon: Icon }) => (
+            <div className={field === "boundary_today" ? "overview-card featured-metric" : "overview-card"} key={field}>
+              <dt><Icon size={18} strokeWidth={1.7} aria-hidden="true" />{label}</dt>
+              <dd>{overview.data ? (
+                field === "boundary_today" ? pesos(overview.data[field]) : overview.data[field]
+              ) : "—"}</dd>
+            </div>
+          ))}
+        </dl>}
+      </section>
+
       <div className="operations-grid">
         <section className="operations-panel queue-panel" aria-labelledby="work-heading">
           <h2 id="work-heading">Items to review</h2>
@@ -79,24 +99,6 @@ export default function Dashboard() {
           </Link>
         </section>
       </div>
-
-      <section aria-labelledby="overview-heading">
-        <div className="section-header">
-          <h2 id="overview-heading">Daily summary</h2>
-          <p className="dashboard-date"><CalendarDays size={15} aria-hidden="true" />{dashboardDate.format(new Date())}</p>
-        </div>
-        <RecordsFeedback resources={[overview]} layout="metrics" />
-        {overview.data && <dl className="overview-grid">
-          {stats.map(({ label, field, icon: Icon }) => (
-            <div className={field === "boundary_today" ? "overview-card featured-metric" : "overview-card"} key={field}>
-              <dt><Icon size={18} strokeWidth={1.7} aria-hidden="true" />{label}</dt>
-              <dd>{overview.data ? (
-                field === "boundary_today" ? pesos(overview.data[field]) : overview.data[field]
-              ) : "—"}</dd>
-            </div>
-          ))}
-        </dl>}
-      </section>
 
       <section className="dashboard-section" aria-labelledby="operations-heading">
         <div className="section-header"><h2 id="operations-heading">Fleet records</h2></div>

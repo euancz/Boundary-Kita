@@ -23,22 +23,22 @@ export function useResource(path) {
 
 export function useAction() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
-  async function run(callback, success = "") {
+  function notify(type, message) {
+    window.dispatchEvent(new CustomEvent("action-toast", { detail: { type, message } }));
+  }
+
+  async function run(callback, success = "Changes saved.") {
     setBusy(true);
-    setError("");
-    setNotice("");
     try {
       await callback();
-      setNotice(success);
+      notify("success", success);
     } catch (failure) {
-      setError(failure.message);
+      notify("error", failure.message || "The action could not be completed.");
     } finally {
       setBusy(false);
     }
   }
 
-  return { run, busy, error, notice, dismissNotice: () => setNotice("") };
+  return { run, busy };
 }

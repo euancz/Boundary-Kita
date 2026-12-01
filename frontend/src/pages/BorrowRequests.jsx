@@ -60,7 +60,7 @@ export default function BorrowRequests() {
         <button className="btn btn-gray" onClick={() => setAdding(true)}
           disabled={action.busy || !drivers.data?.length || !units.data?.length}>+ New Request</button>
       </div>
-      <RecordsFeedback resources={[requests, drivers, units]} action={action} />
+      <RecordsFeedback resources={[requests, drivers, units]} />
       {(drivers.data?.length === 0 || units.data?.length === 0) && (
         <p className="page-note">Register a driver and a jeepney to add a request.</p>
       )}

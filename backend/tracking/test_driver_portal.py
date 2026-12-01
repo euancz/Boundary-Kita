@@ -2,6 +2,7 @@ from datetime import timedelta
 from io import BytesIO
 from decimal import Decimal
 
+from django.core import signing
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -126,11 +127,12 @@ class DriverPortalTests(TestCase):
             self.assertEqual(Decimal(card["boundary"]), 500)
             self.assertEqual(client.get(f"/api/driver/location/?jeepney_id={unit.pk}").json()["leg"], leg)
 
-    def test_existing_profile_requires_operator_invitation(self):
+    def test_previously_issued_invitation_still_works(self):
         existing = Driver.objects.create(name="Existing", license="ABCD", license_expiry="2030-01-01")
         operator = APIClient()
         operator.force_login(get_user_model().objects.create_user("operator"))
-        token = operator.post(f"/api/drivers/{existing.pk}/invitation/").json()["invitation"]
+        self.assertEqual(operator.post(f"/api/drivers/{existing.pk}/invitation/").status_code, 404)
+        token = signing.dumps(existing.pk, salt="tracking.driver-registration")
         client = APIClient()
         self.assertEqual(client.post("/api/driver/register/", self.registration(), format="multipart").status_code, 400)
         data = {**self.registration(), "invitation": token}

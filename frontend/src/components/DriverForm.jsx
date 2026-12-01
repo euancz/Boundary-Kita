@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserRound } from "lucide-react";
-import RecordsFeedback from "./RecordsFeedback";
 import { Field, JeepneySelect } from "./FleetOptions";
 import { api } from "../api";
 import { useAction } from "../hooks";
@@ -43,7 +42,7 @@ export default function DriverForm({ driver, units, onRegister }) {
         method: driver ? "PATCH" : "POST", body,
       });
       navigate("/drivers");
-    });
+    }, onRegister ? "Driver account created." : "Driver profile saved.");
   }
 
   return (
@@ -111,7 +110,6 @@ export default function DriverForm({ driver, units, onRegister }) {
           id: driver.jeepney, unit_no: driver.unit_no,
         }} />
       </section>}
-      <RecordsFeedback action={action} />
       <div className="form-actions">
         <button className="btn btn-navy" disabled={action.busy}>{onRegister ? "Create driver account" : "Save driver"}</button>
         <Link className="btn btn-gray" to={onRegister ? "/" : "/drivers"}>Cancel</Link>

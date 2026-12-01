@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef } from "react";
+import { Field } from "./FleetOptions";
+import { useEffect, useId, useRef, useState } from "react";
 
-export default function ConfirmationModal({ title, children, confirmLabel, destructive, acknowledgeOnly, onCancel, onConfirm }) {
+export default function ConfirmationModal({ title, children, confirmLabel, destructive, confirmationText, onCancel, onConfirm }) {
+  const [typed, setTyped] = useState("");
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -16,9 +18,13 @@ export default function ConfirmationModal({ title, children, confirmLabel, destr
       onCancel={event => { event.preventDefault(); onCancel(); }}>
       <h2 id={titleId}>{title}</h2>
       {children && <p id={descriptionId}>{children}</p>}
+      {confirmationText !== undefined && <Field label={`Type "${confirmationText}" to confirm`}>
+        <input type="text" value={typed} onChange={event => setTyped(event.target.value)}
+          placeholder={confirmationText} autoComplete="off" spellCheck={false} required />
+      </Field>}
       <div className="confirmation-actions">
-        {!acknowledgeOnly && <button type="button" className="btn btn-gray" autoFocus onClick={onCancel}>Cancel</button>}
-        <button type="button" className={destructive ? "btn btn-red" : "btn btn-navy"} autoFocus={acknowledgeOnly} onClick={onConfirm}>
+        <button type="button" className="btn btn-gray" autoFocus onClick={onCancel}>Cancel</button>
+        <button type="button" className={destructive ? "btn btn-red" : "btn btn-navy"} disabled={confirmationText !== undefined && typed !== confirmationText} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

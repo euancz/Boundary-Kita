@@ -87,7 +87,7 @@ export default function BoundaryRecords() {
         <button className="btn btn-navy" onClick={() => setAdding(true)}
           disabled={action.busy || !drivers.data?.length || !units.data?.length}>+ Add Boundary</button>
       </div>
-      <RecordsFeedback resources={[records, drivers, units]} action={action} />
+      <RecordsFeedback resources={[records, drivers, units]} />
       {(drivers.data?.length === 0 || units.data?.length === 0) && (
         <p className="page-note">Register a driver and a jeepney to add a boundary.</p>
       )}

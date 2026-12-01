@@ -37,13 +37,16 @@ function DriverSummary({ driver }) {
         <dt>Contact</dt><dd>{driver.contact}</dd>
         <dt>Address</dt><dd>{driver.address}</dd>
       </dl>
+      {(driver.license_photo_url || driver.national_id_photo_url) && <div className="driver-document-links">
+          {driver.license_photo_url && <a className="driver-document-link" href={driver.license_photo_url} target="_blank" rel="noreferrer">Driver’s license</a>}
+          {driver.national_id_photo_url && <a className="driver-document-link" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">National ID</a>}
+      </div>}
     </details>
   </div>;
 }
 
 export default function DriverProfiles() {
   const [search, setSearch] = useState("");
-  const [invite, setInvite] = useState(null);
   const drivers = useResource("drivers/");
   const action = useAction();
   const [selected, setSelected] = useState(null);
@@ -75,12 +78,7 @@ export default function DriverProfiles() {
         </div>
         <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
-      <RecordsFeedback resources={[drivers]} action={action} />
-      {invite && <div className="storyboard-form">
-        <label htmlFor="driver-invite">Private sign-up link for {invite.name} · expires in 24 hours</label>
-        <input id="driver-invite" readOnly value={invite.url} onFocus={event => event.target.select()} />
-        <button className="btn btn-gray" onClick={() => setInvite(null)}>Close</button>
-      </div>}
+      <RecordsFeedback resources={[drivers]} />
       {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
       <PaginatedList key={query} items={filtered || []} label="Drivers">{driver => (
         <article className="record-card management-record" key={driver.id}>
@@ -89,19 +87,13 @@ export default function DriverProfiles() {
           <div className="record-actions">
             <RecordActions label={driver.name}>
               <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
-              {driver.license_photo_url && <a className="btn btn-gray" href={driver.license_photo_url} target="_blank" rel="noreferrer">View driver’s license</a>}
-              {driver.national_id_photo_url && <a className="btn btn-gray" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">View national ID</a>}
-              <button className="btn btn-gray" disabled={action.busy} onClick={() => action.run(async () => {
-                const result = await api("drivers/" + driver.id + "/invitation/", { method: "POST" });
-                setInvite({ name: driver.name, url: window.location.origin + "/register#invite=" + encodeURIComponent(result.invitation) });
-              })}>Invite driver</button>
               <button className="btn btn-red" disabled={action.busy} onClick={() => setSelected(driver)}>Archive</button>
             </RecordActions>
           </div>
         </article>
       )}</PaginatedList>
       {selected && (
-        <ConfirmationModal title={`Archive ${selected.name}?`} confirmLabel="Archive driver" destructive
+        <ConfirmationModal title={`Archive ${selected.name}?`} confirmLabel="Archive driver" destructive confirmationText={selected.name}
           onCancel={() => setSelected(null)} onConfirm={() => archive(selected)}>
           Existing records for this driver will be kept.
         </ConfirmationModal>
