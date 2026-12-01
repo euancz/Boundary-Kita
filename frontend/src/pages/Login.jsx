@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check } from "lucide-react";
 import LoginLayout, { LoginLoading } from "../components/LoginLayout";
 import { api } from "../api";
 import { useAction } from "../hooks";
@@ -43,7 +43,6 @@ export default function Login({ onLogin }) {
     <LoginLayout departureDuration={departing ? departureDuration : undefined}>
       <div className="login-heading">
         <h1>Operator sign-in</h1>
-        <p>Use your operator account to access the fleet dashboard.</p>
       </div>
       <form className="login-form" onSubmit={handleLogin}>
         <div className="form-field">
@@ -60,7 +59,7 @@ export default function Login({ onLogin }) {
               aria-label={showPassword ? "Hide password" : "Show password"}
               disabled={departing}
               onClick={() => setShowPassword((visible) => !visible)}>
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword ? "Hide" : "Show"}
             </button>
           </div>
         </div>

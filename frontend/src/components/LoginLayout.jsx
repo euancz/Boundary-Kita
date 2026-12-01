@@ -1,5 +1,4 @@
 import Brand from "./Brand";
-import { MapPin } from "lucide-react";
 import jeepneyIllustration from "../assets/mabalacat-jeepney-profile.webp";
 import "../styles/login.css";
 
@@ -28,8 +27,8 @@ export default function LoginLayout({ children, departureDuration }) {
           <div className="login-content">{children}</div>
         </section>
         <figure className="login-artwork">
+          <figcaption><strong>Mabalacat</strong><span>Pampanga</span></figcaption>
           <JeepneyScene />
-          <figcaption><MapPin size={15} aria-hidden="true" /> Mabalacat, Pampanga</figcaption>
         </figure>
       </div>
     </main>

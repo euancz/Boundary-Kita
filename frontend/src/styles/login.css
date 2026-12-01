@@ -4,7 +4,7 @@
   align-items: center;
   overflow: clip;
   padding: clamp(16px, 4vh, 42px) clamp(24px, 5vw, 72px);
-  background: linear-gradient(145deg, #faf8f1, #edf3f4 65%, #dce8f1);
+  background: #f4f2eb;
 }
 
 .login-frame {
@@ -14,16 +14,15 @@
   min-height: 520px;
   margin-inline: auto;
   overflow: hidden;
-  border: 1px solid #d7e2ee;
-  border-radius: 20px;
+  border: 1px solid #b9c1bd;
+  border-radius: 6px;
   background: #fff;
-  box-shadow: 0 24px 64px #112b4914, 0 3px 10px #112b4908;
 }
 
 .login-panel {
   display: grid;
   align-content: center;
-  gap: 32px;
+  gap: clamp(32px, 5vw, 64px);
   padding: clamp(24px, 4vw, 60px);
 }
 
@@ -36,18 +35,20 @@
   letter-spacing: -.045em;
 }
 
-.login-heading p { margin: 9px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
 .login-form { display: grid; gap: 15px; margin-top: 24px; }
 .login-form .form-field input { min-height: 46px; }
 .login-form .operation-error { margin: 0; }
 .password-field { position: relative; }
-.password-field input { padding-inline-end: 48px; }
+.login-form .password-field input { padding-inline-end: 65px; }
 .password-toggle {
   position: absolute;
   inset: 3px 3px 3px auto;
   display: grid;
   place-items: center;
-  width: 40px;
+  width: 56px;
+  font-size: .83rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -68,34 +69,16 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  align-content: center;
+  align-content: space-between;
+  gap: 38px;
   min-width: 0;
   margin: 0;
   padding: clamp(22px, 4.5vw, 62px);
-  border-inline-start: 1px solid #d7e2ee;
-  border-radius: 0 19px 19px 0;
-  background:
-    radial-gradient(circle at 75% 24%, #ffda82 0 8%, transparent 8.3%),
-    linear-gradient(176deg, #a8d2df 0%, #e4eee6 45%, #ffecd0 72%, #d7e4da);
-  color: var(--navy-dark);
+  border-inline-start: 1px solid #b9c1bd;
+  background: #f4cd65;
+  color: #172f38;
 }
 
-.login-artwork::before, .login-artwork::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
-}
-.login-artwork::before {
-  background: #aac9c5;
-  clip-path: polygon(0 58%, 18% 48%, 28% 51%, 49% 36%, 63% 45%, 74% 41%, 100% 54%, 100% 100%, 0 100%);
-}
-.login-artwork::after {
-  background: linear-gradient(#83afaa 45%, #d7e5d9 82%);
-  clip-path: polygon(0 66%, 22% 56%, 42% 62%, 67% 50%, 79% 54%, 100% 46%, 100% 100%, 0 100%);
-}
 
 .login-scene {
   --road-speed: 550ms;
@@ -108,9 +91,8 @@
   position: absolute;
   inset: auto 0 0;
   height: 35px;
-  border-block: 1px solid #aec3dc;
-  border-radius: 5px;
-  background: linear-gradient(#c9dbef, #dce8f5);
+  border-block: 2px solid #28404a;
+  background: #405767;
 }
 
 .login-road::after {
@@ -156,17 +138,13 @@
 .login-jeepney-body::after { left: 81.6%; background-position: 83.96% 89.74%; }
 
 .login-artwork figcaption {
-  justify-self: start;
-  padding: 6px 10px;
-  border-radius: 20px;
-  background: #f9fbf3ed;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 13px;
-  font-size: .79rem;
-  font-weight: 620;
+  display: grid;
+  gap: 8px;
+  border-top: 4px solid currentColor;
+  padding-top: 14px;
+  font-weight: 550;
 }
+.login-artwork figcaption strong { font-size: clamp(2.1rem, 5vw, 4.6rem); line-height: 1; letter-spacing: -.065em; }
 
 .login-screen--departing .login-frame { overflow: visible; }
 .login-screen--departing .login-artwork { position: relative; z-index: 1; }
@@ -229,9 +207,9 @@
   .login-screen { padding: 15px; }
   .login-frame { grid-template-columns: 1fr; min-height: auto; max-width: 440px; }
   .login-panel { padding: 28px 20px 25px; gap: 26px; }
-  .login-artwork { padding: 14px 20px; border-inline-start: 0; border-top: 1px solid #d7e2ee; border-radius: 0 0 19px 19px; }
+  .login-artwork { padding: 18px 20px; gap: 18px; border-inline-start: 0; border-top: 1px solid #b9c1bd; }
   .login-jeepney { width: min(100%, 310px); margin-inline: auto; }
-  .login-artwork figcaption { margin-top: 8px; }
+  .login-artwork figcaption { display: flex; align-items: baseline; flex-wrap: wrap; border: 0; padding: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
