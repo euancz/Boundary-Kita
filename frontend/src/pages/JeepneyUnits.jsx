@@ -1,3 +1,4 @@
+import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
@@ -78,8 +79,10 @@ export default function JeepneyUnits() {
             <span className={"status-label unit-status " + (
               unit.status === "active" ? "status-paid" : unit.status === "maintenance" ? "status-unpaid" : "status-neutral"
             )}>{unit.status}</span>
-            <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(unit)}>Edit</button>
-            <button className="btn btn-red" disabled={action.busy} onClick={() => archive(unit)}>Archive</button>
+            <RecordActions label={unit.unit_no}>
+              <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(unit)}>Edit</button>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => archive(unit)}>Archive</button>
+            </RecordActions>
           </div>
         </article>
       ))}

@@ -1,4 +1,5 @@
 import Brand from "./Brand";
+import ThemeToggle from "./ThemeToggle";
 import jeepneyIllustration from "../assets/mabalacat-jeepney-profile.webp";
 import "../styles/login.css";
 
@@ -23,7 +24,7 @@ export default function LoginLayout({ children, departureDuration }) {
       style={departing ? { "--departure-duration": `${departureDuration}ms` } : undefined}>
       <div className="login-frame">
         <section className="login-panel">
-          <header className="login-brand"><Brand /></header>
+          <header className="login-brand"><Brand /><ThemeToggle /></header>
           <div className="login-content">{children}</div>
         </section>
         <figure className="login-artwork">

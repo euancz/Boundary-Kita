@@ -1,12 +1,14 @@
 :root {
   font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   font-synthesis: none;
-  color: #1e293b;
-  background: #f4f7fb;
-  color-scheme: light;
+  color: var(--ink);
+  background: var(--canvas);
+  color-scheme: light dark;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -19,6 +21,6 @@ button:disabled { cursor: not-allowed; }
 a { color: inherit; }
 
 :focus-visible {
-  outline: 2px solid #3267a1;
+  outline: 2px solid light-dark(#2864aa, #8cc2ff);
   outline-offset: 3px;
 }

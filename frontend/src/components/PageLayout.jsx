@@ -3,6 +3,7 @@ import { useState } from "react";
 import { NavLink, useOutletContext } from "react-router-dom";
 import { useAction } from "../hooks";
 import Brand from "./Brand";
+import ThemeToggle from "./ThemeToggle";
 import {
   LayoutDashboard,
   Users,
@@ -96,9 +97,12 @@ export default function PageLayout({ title, description, children }) {
             {description && <p>{description}</p>}
           </div>
 
-          <div className="topbar-account" title={`Signed in as ${username}`}>
+          <div className="topbar-tools">
+            <ThemeToggle />
+            <div className="topbar-account" title={`Signed in as ${username}`}>
             <span className="topbar-avatar" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
             <span className="topbar-username">{username}</span>
+            </div>
           </div>
         </header>
 

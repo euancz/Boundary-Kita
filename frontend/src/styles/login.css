@@ -4,7 +4,7 @@
   align-items: center;
   overflow: clip;
   padding: clamp(16px, 4vh, 42px) clamp(24px, 5vw, 72px);
-  background: #f4f2eb;
+  background: var(--canvas);
 }
 
 .login-frame {
@@ -14,9 +14,9 @@
   min-height: 520px;
   margin-inline: auto;
   overflow: hidden;
-  border: 1px solid #b9c1bd;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .login-panel {
@@ -54,7 +54,7 @@
   background: transparent;
   color: var(--muted);
 }
-.password-toggle:hover { background: #e8eef6; color: var(--navy-dark); }
+.password-toggle:hover { background: var(--soft); color: var(--navy-dark); }
 
 .login-form .login-submit {
   min-height: 46px;
@@ -74,14 +74,13 @@
   min-width: 0;
   margin: 0;
   padding: clamp(22px, 4.5vw, 62px);
-  border-inline-start: 1px solid #b9c1bd;
-  background: #f4cd65;
-  color: #172f38;
+  border-inline-start: 1px solid var(--line);
+  background: light-dark(#deebe4, #253b32);
+  color: var(--ink);
 }
 
 
 .login-scene {
-  --road-speed: 550ms;
   --wheel-speed: 2.1s;
   position: relative;
   padding-block-end: 20px;
@@ -99,9 +98,9 @@
   position: absolute;
   inset: auto 0 7px;
   height: 2px;
-  background: linear-gradient(to right, #8faac9 0 18px, transparent 18px) 0 0 / 33px 100% repeat-x;
+  border-top: 2px dashed #a3b4c0;
   content: "";
-  animation: login-road-motion var(--road-speed) linear infinite;
+
 }
 
 .login-jeepney {
@@ -140,7 +139,7 @@
 .login-artwork figcaption {
   display: grid;
   gap: 8px;
-  border-top: 4px solid currentColor;
+  border-top: 1px solid currentColor;
   padding-top: 14px;
   font-weight: 550;
 }
@@ -148,7 +147,7 @@
 
 .login-screen--departing .login-frame { overflow: visible; }
 .login-screen--departing .login-artwork { position: relative; z-index: 1; }
-.login-screen--departing .login-scene { --road-speed: 320ms; --wheel-speed: 850ms; }
+.login-screen--departing .login-scene { --wheel-speed: 850ms; }
 .login-screen--departing .login-jeepney {
   animation: login-drive-away var(--departure-duration) cubic-bezier(.48, .02, .72, .48) both;
 }
@@ -169,9 +168,7 @@
   100% { transform: translate3d(100vw, 0, 0); }
 }
 
-@keyframes login-road-motion {
-  to { background-position-x: -33px; }
-}
+
 
 .login-screen--loading { place-items: center; }
 .login-loading-panel {
@@ -180,15 +177,14 @@
   gap: 17px;
   width: min(100%, 340px);
   padding: 30px 28px 26px;
-  border: 1px solid #d7e2ee;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 18px 45px #112b4912;
   animation: login-loading-in 220ms ease-out both;
 }
 .login-loading-panel p { margin: 0; }
 .login-loading-panel .login-scene {
-  --road-speed: 380ms;
   --wheel-speed: 1.4s;
   width: min(100%, 228px);
   padding-block-end: 10px;
@@ -207,7 +203,7 @@
   .login-screen { padding: 15px; }
   .login-frame { grid-template-columns: 1fr; min-height: auto; max-width: 440px; }
   .login-panel { padding: 28px 20px 25px; gap: 26px; }
-  .login-artwork { padding: 18px 20px; gap: 18px; border-inline-start: 0; border-top: 1px solid #b9c1bd; }
+  .login-artwork { padding: 18px 20px; gap: 18px; border-inline-start: 0; border-top: 1px solid var(--line); }
   .login-jeepney { width: min(100%, 310px); margin-inline: auto; }
   .login-artwork figcaption { display: flex; align-items: baseline; flex-wrap: wrap; border: 0; padding: 0; }
 }

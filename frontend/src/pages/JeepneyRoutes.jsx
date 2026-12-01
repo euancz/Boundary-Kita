@@ -1,3 +1,4 @@
+import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
@@ -65,8 +66,10 @@ export default function JeepneyRoutes() {
               .map((unit) => "Unit " + unit.unit_no).join(", ") || "No assigned jeepneys"}</small>
           </div>
           <div className="record-actions">
-            <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(route)}>Edit</button>
-            <button className="btn btn-red" disabled={action.busy} onClick={() => remove(route)}>Remove</button>
+            <RecordActions label={route.name}>
+              <button className="btn btn-gray" disabled={action.busy} onClick={() => setEditing(route)}>Edit</button>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => remove(route)}>Remove</button>
+            </RecordActions>
           </div>
         </article>
       ))}

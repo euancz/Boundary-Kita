@@ -1,3 +1,4 @@
+import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
@@ -52,8 +53,10 @@ export default function DriverProfiles() {
             </div>
           </div>
           <div className="record-actions">
-            <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
-            <button className="btn btn-red" disabled={action.busy} onClick={() => archive(driver)}>Archive</button>
+            <RecordActions label={driver.name}>
+              <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
+              <button className="btn btn-red" disabled={action.busy} onClick={() => archive(driver)}>Archive</button>
+            </RecordActions>
           </div>
         </article>
       ))}
