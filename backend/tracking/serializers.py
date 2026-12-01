@@ -132,11 +132,16 @@ class DriverSerializer(FleetSerializer):
                 if image.width * image.height > 16_000_000:
                     raise serializers.ValidationError({field: "Choose a smaller image."})
                 image.load()
-                if field != "photo":
-                    ImageOps.exif_transpose(image, in_place=True)
+                ImageOps.exif_transpose(image, in_place=True)
                 image.thumbnail((max_side, max_side))
+                if image.has_transparency_data:
+                    rgba = image.convert("RGBA")
+                    rgb = Image.new("RGB", rgba.size, "white")
+                    rgb.paste(rgba, mask=rgba.getchannel("A"))
+                else:
+                    rgb = image.convert("RGB")
                 output = BytesIO()
-                image.convert("RGB").save(output, format="JPEG", quality=88)
+                rgb.save(output, format="JPEG", quality=88)
                 return output.getvalue()
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             raise serializers.ValidationError({field: "Unable to read the image."}) from exc
@@ -149,7 +154,10 @@ class DriverSerializer(FleetSerializer):
 
     def save_images(self, instance, data):
         fields = [field for field in self.image_limits if field in data]
-        if fields and not settings.SUPABASE_URL and any(getattr(instance, f"{f}_path", "") for f in fields):
+        if fields and not settings.SUPABASE_URL and (
+            settings.DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql"
+            or any(getattr(instance, f"{f}_path", "") for f in fields)
+        ):
             raise driver_storage.StorageError()
         if not fields or not settings.SUPABASE_URL:
             return super().create(data) if instance is None else super().update(instance, data)

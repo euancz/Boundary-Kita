@@ -1,11 +1,20 @@
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRound } from "lucide-react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { api } from "../api";
 import { useAction, useResource } from "../hooks";
+
+function DriverAvatar({ driver }) {
+  const [failed, setFailed] = useState(false);
+  const initials = driver.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+  return <div className="avatar driver-avatar">
+    {driver.photo_url && !failed
+      ? <img src={driver.photo_url} alt="" onError={() => setFailed(true)} />
+      : <span title={failed ? "Profile photo could not load" : "No profile photo"}>{initials}</span>}
+  </div>;
+}
 
 export default function DriverProfiles() {
   const [search, setSearch] = useState("");
@@ -41,9 +50,7 @@ export default function DriverProfiles() {
       {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
       {filtered.map((driver) => (
         <article className="record-card management-record" key={driver.id}>
-          <div className="avatar">
-            {driver.photo_url ? <img src={driver.photo_url} alt="" /> : <UserRound aria-hidden="true" />}
-          </div>
+          <DriverAvatar key={driver.photo_url || "no-photo"} driver={driver} />
           <div>
             <strong>{driver.name}</strong>
             <small>License {driver.license} · Expires {driver.license_expiry}</small>
