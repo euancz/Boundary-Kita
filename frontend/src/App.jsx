@@ -6,6 +6,7 @@ import { api } from "./api";
 import Login from "./pages/Login";
 import DriverPortal from "./pages/DriverPortal";
 import LoginLayout from "./components/LoginLayout";
+import LoadingSkeleton from "./components/LoadingSkeleton";
 import Dashboard from "./pages/Dashboard";
 import DriverProfiles from "./pages/DriverProfiles";
 import AddDriver from "./pages/AddDriver";
@@ -40,9 +41,8 @@ function App() {
     return (
       <LoginLayout>
         <h1>Sign in</h1>
-        <p className={failure ? "operation-error" : "page-note"} role={failure ? "alert" : "status"}>
-          {failure || "Checking session…"}
-        </p>
+        {failure ? <p className="operation-error" role="alert">{failure}</p>
+          : <LoadingSkeleton layout="details" label="Checking session" />}
         {failure && (
           <button className="btn btn-navy" onClick={() => {
             setFailure("");

@@ -12,7 +12,7 @@ export default function AddDriver() {
 
   return (
     <PageLayout title={id ? "Edit Driver" : "Add Driver"}>
-      <RecordsFeedback resources={resources} />
+      <RecordsFeedback resources={resources} layout="form" />
       {resources.every((resource) => resource.data) && (
         <DriverForm key={id} driver={driver.data} units={units.data} />
       )}

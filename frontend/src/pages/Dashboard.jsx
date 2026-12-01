@@ -39,8 +39,8 @@ export default function Dashboard() {
           <h2 id="overview-heading">Daily summary</h2>
           <p className="dashboard-date"><CalendarDays size={15} aria-hidden="true" />{dashboardDate.format(new Date())}</p>
         </div>
-        <RecordsFeedback resources={[overview]} />
-        <dl className="overview-grid">
+        <RecordsFeedback resources={[overview]} layout="metrics" />
+        {overview.data && <dl className="overview-grid">
           {stats.map(({ label, field, icon: Icon }) => (
             <div className={field === "boundary_today" ? "overview-card featured-metric" : "overview-card"} key={field}>
               <dt><Icon size={18} strokeWidth={1.7} aria-hidden="true" />{label}</dt>
@@ -49,7 +49,7 @@ export default function Dashboard() {
               ) : "—"}</dd>
             </div>
           ))}
-        </dl>
+        </dl>}
       </section>
 
       <div className="operations-grid">
@@ -76,7 +76,7 @@ export default function Dashboard() {
 
         <section className="operations-panel tracking-panel" aria-labelledby="gps-heading">
           <h2 id="gps-heading"><MapPinned size={17} aria-hidden="true" /> Latest GPS report</h2>
-          <RecordsFeedback resources={[tracker]} />
+          <RecordsFeedback resources={[tracker]} layout="details" />
           {report && Number.isFinite(report.getTime()) && (
             <dl className="gps-summary">
               <div><dt>Jeepney</dt><dd>{tracker.data.jeepney}</dd></div>

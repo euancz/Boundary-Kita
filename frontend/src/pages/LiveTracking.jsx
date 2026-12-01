@@ -26,6 +26,7 @@ import {
 import PageLayout from "../components/PageLayout";
 import { Field } from "../components/FleetOptions";
 import RecordsFeedback from "../components/RecordsFeedback";
+import LoadingSkeleton from "../components/LoadingSkeleton";
 import { api } from "../api";
 import { useResource } from "../hooks";
 
@@ -72,7 +73,7 @@ export default function LiveTracking() {
   const [unitId, setUnitId] = useState("");
   return (
     <PageLayout title="Live GPS Map" description="Track a jeepney along its assigned route">
-      <RecordsFeedback resources={[units, routes]} />
+      <RecordsFeedback resources={[units, routes]} layout="details" />
       {units.data?.length > 0 && (
         <div className="toolbar">
           <Field label="Jeepney">
@@ -189,14 +190,14 @@ function TrackingPanel({ unitId, units, routes }) {
             <span>{status}</span>
           </div>
 
-          <section className="trip-distance">
+          {!lastChecked ? <LoadingSkeleton layout="details" label="Loading GPS report" /> : <section className="trip-distance">
             <small>{route?.name || (unit && !unit.route ? "No assigned route" : "Route to destination")}</small>
             <strong>{distanceLabel}</strong>
             <span>{match ? "Estimated road distance to destination" : distance != null ? "Straight-line distance to destination" :
               destination ? "Waiting for a GPS position" : route ? "Add endpoint pins in Jeepney Routes" : "Select a jeepney with a mapped route"}</span>
             {position && trip?.points && !match && <span>Jeepney is outside the estimated route.</span>}
             {trip?.error && <span>Street route unavailable.</span>}
-          </section>
+          </section>}
 
           <div className="gps-detail-card">
             <div className="gps-detail-icon">
