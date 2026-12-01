@@ -1,6 +1,6 @@
 import Brand from "./Brand";
 import ThemeToggle from "./ThemeToggle";
-import jeepneyIllustration from "../assets/mabalacat-jeepney-profile.webp";
+import jeepneyIllustration from "../assets/mabalacat-jeepney-profile.png";
 import "../styles/login.css";
 
 function JeepneyScene({ decorative = false }) {

@@ -127,8 +127,8 @@ class DriverSerializer(FleetSerializer):
     def encode_image(upload, field, max_side):
         try:
             with Image.open(upload) as image:
-                if image.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise serializers.ValidationError({field: "Choose a JPEG, PNG, or WebP image."})
+                if image.format not in {"JPEG", "PNG"}:
+                    raise serializers.ValidationError({field: "Choose a JPEG or PNG image."})
                 if image.width * image.height > 16_000_000:
                     raise serializers.ValidationError({field: "Choose a smaller image."})
                 image.load()

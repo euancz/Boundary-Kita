@@ -166,7 +166,7 @@ function RouteForm({ route, routes, busy, onSave, onCancel }) {
             }
           }} /></Field>
         <div className="form-grid">
-          <Field label="Distance (km)"><input name="distance" type="number" min="0.01" max="499996.99" step="0.01" value={distance} onChange={event => setDistance(event.target.value)} required /></Field>
+          <Field label="Distance (km)"><input placeholder="e.g. 8.5" name="distance" type="number" min="0.01" max="499996.99" step="0.01" value={distance} onChange={event => setDistance(event.target.value)} required /></Field>
           <Field label="Passenger fare (PHP)"><input name="fare" value={fare.toFixed(2)} readOnly /></Field>
         </div>
       </section>

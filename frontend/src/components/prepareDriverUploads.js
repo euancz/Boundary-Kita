@@ -4,8 +4,8 @@ export async function prepareDriverUploads(body) {
   if (images.reduce((total, [, file]) => total + file.size, 0) <= 4_000_000) return;
   for (const [field, file] of images) {
     if (file.size < 1_000_000) continue;
-    if (!["image/jpeg", "image/webp", "image/png"].includes(file.type)) {
-      throw new Error("Choose JPEG, PNG, or WebP photos.");
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      throw new Error("Choose JPEG or PNG photos.");
     }
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, (field === "photo" ? 640 : 1600) / Math.max(bitmap.width, bitmap.height));

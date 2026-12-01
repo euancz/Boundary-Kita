@@ -103,7 +103,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
             {selected && <form key={selected.id} className="form-section" onSubmit={borrow}>
               <h2>Request unit {selected.unit_no}</h2>
               <input name="jeepney" type="hidden" value={selected.id} /><input name="date" type="hidden" value={day} />
-              <Field label="Reason"><textarea name="reason" maxLength={500} required /></Field>
+              <Field label="Reason"><textarea placeholder="e.g. Morning shift on the Xevera to Astro route" name="reason" maxLength={500} required /></Field>
               <div className="form-actions"><button className="btn btn-navy" disabled={action.busy}>Send request</button>
                 <button className="btn btn-gray" type="button" disabled={action.busy} onClick={() => setSelected(null)}>Cancel</button></div>
             </form>}

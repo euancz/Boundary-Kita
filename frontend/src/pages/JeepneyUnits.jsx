@@ -62,9 +62,9 @@ export default function JeepneyUnits() {
       {editing && routes.data && (
         <form className="storyboard-form management-form" key={editing.id || "new"} onSubmit={save}>
           <h3>{editing.id ? "Edit Jeepney" : "Add Jeepney"}</h3>
-          <Field label="Unit number"><input name="unit_no" defaultValue={editing.unit_no} maxLength={50} required /></Field>
-          <Field label="Plate number"><input name="plate_no" defaultValue={editing.plate_no} maxLength={50} required /></Field>
-          <Field label="Daily boundary (PHP)"><input name="daily_boundary" type="number" min="0" max="99999999.99"
+          <Field label="Unit number"><input placeholder="e.g. JEEP-001" name="unit_no" defaultValue={editing.unit_no} maxLength={50} required /></Field>
+          <Field label="Plate number"><input placeholder="e.g. ABC 1234" name="plate_no" defaultValue={editing.plate_no} maxLength={50} required /></Field>
+          <Field label="Daily boundary (PHP)"><input placeholder="e.g. 500.00" name="daily_boundary" type="number" min="0" max="99999999.99"
             step="0.01" defaultValue={editing.daily_boundary ?? ""} required /></Field>
           <Field label="Status">
             <select name="status" defaultValue={editing.status || "active"}>

@@ -98,10 +98,10 @@ export default function BoundaryRecords() {
         setSelected({ record: entry.record, body: { amount, token: entry.token, reason: form.get("reason") || "" } });
       }}>
         <h2>{entry.correction ? "Correct collection" : "Record payment"} &middot; Unit {entry.record.unit_no}</h2>
-        <Field label="Amount (PHP)"><input autoFocus type="number" step=".01" min=".01" required name="amount"
+        <Field label="Amount (PHP)"><input autoFocus placeholder="e.g. 250.00" type="number" step=".01" min=".01" required name="amount"
           max={entry.correction ? entry.record.collected : (entry.record.amount - entry.record.collected).toFixed(2)}
           defaultValue={entry.correction ? "" : (entry.record.amount - entry.record.collected).toFixed(2)} /></Field>
-        {entry.correction && <Field label="Reason for reducing the collection"><input name="reason" required maxLength={250} /></Field>}
+        {entry.correction && <Field label="Reason for reducing the collection"><input placeholder="e.g. A receipt was counted twice" name="reason" required maxLength={250} /></Field>}
         <div className="form-actions"><button className="btn btn-navy" disabled={action.busy}>Review</button>
           <button className="btn btn-gray" type="button" onClick={() => setEntry(null)}>Cancel</button></div>
       </form>}
@@ -111,7 +111,7 @@ export default function BoundaryRecords() {
           <JeepneySelect units={units.data} defaultValue={unit} required />
           <DriverSelect drivers={drivers.data} />
           <Field label="Boundary date"><input name="date" type="date" defaultValue={day || todayInManila()} required /></Field>
-          <Field label="Amount (PHP)"><input name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required /></Field>
+          <Field label="Amount (PHP)"><input placeholder="e.g. 500.00" name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required /></Field>
           <label className="check-field"><input name="paid" type="checkbox" /> Payment received</label>
           <div className="form-actions">
             <button className="btn btn-navy" disabled={action.busy}>Save boundary</button>

@@ -631,3 +631,6 @@
     cursor: pointer;
   }
 }
+
+.required-marker { color: light-dark(#ad3131, #ff9999); }
+.form-field :is(input, select, textarea):user-invalid { border-color: light-dark(#ad3131, #ff9999); }

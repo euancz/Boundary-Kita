@@ -19,7 +19,7 @@ class Command(BaseCommand):
             if not any(bucket["id"] == storage.BUCKET for bucket in buckets):
                 storage.request("POST", "bucket", json.dumps({
                     "id": storage.BUCKET, "name": storage.BUCKET, "public": False,
-                    "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+                    "allowed_mime_types": ["image/jpeg", "image/png"],
                 }).encode())
         storage.check_bucket()
         moved = 0

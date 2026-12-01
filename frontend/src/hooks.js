@@ -40,5 +40,5 @@ export function useAction() {
     }
   }
 
-  return { run, busy, error, notice };
+  return { run, busy, error, notice, dismissNotice: () => setNotice("") };
 }

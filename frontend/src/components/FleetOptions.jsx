@@ -5,7 +5,7 @@ export function Field({ label, children }) {
   const id = useId();
   return (
     <div className="form-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}{children.props.required && <span className="required-marker" aria-hidden="true"> *</span>}</label>
       {children.type === "select" ? (
         <div className="select-control">
           {cloneElement(children, { id })}

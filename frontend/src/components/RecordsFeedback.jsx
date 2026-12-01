@@ -1,3 +1,4 @@
+import ConfirmationModal from "./ConfirmationModal";
 import LoadingSkeleton from "./LoadingSkeleton";
 
 export default function RecordsFeedback({ resources = [], action, layout }) {
@@ -6,6 +7,7 @@ export default function RecordsFeedback({ resources = [], action, layout }) {
   if (resources.some((resource) => resource.data === null)) {
     return <LoadingSkeleton layout={layout} />;
   }
-  if (action?.notice) return <p className="operation-success" role="status">{action.notice}</p>;
+  if (action?.notice) return <ConfirmationModal title={action.notice} acknowledgeOnly confirmLabel="Done"
+    onConfirm={action.dismissNotice} onCancel={action.dismissNotice} />;
   return null;
 }

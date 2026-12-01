@@ -7,7 +7,9 @@ import { api } from "../api";
 import { useAction } from "../hooks";
 import { prepareDriverUploads } from "./prepareDriverUploads";
 
-const imageTypes = "image/jpeg,image/png,image/webp";
+import PasswordInput from "./PasswordInput";
+
+const imageTypes = "image/jpeg,image/png";
 const documents = [
   { name: "license_photo", label: "Driver’s license photo" },
   { name: "national_id_photo", label: "National ID photo" },
@@ -48,19 +50,19 @@ export default function DriverForm({ driver, units, onRegister }) {
     <form className="storyboard-form grouped-form" onSubmit={save}>
       {onRegister && <section className="form-section">
         <h2>Sign-in details</h2>
-        <Field label="Username"><input name="username" autoComplete="username" maxLength={150} required /></Field>
+        <Field label="Username"><input placeholder="e.g. juan.delacruz" name="username" autoComplete="username" maxLength={150} required /></Field>
         <div className="form-grid">
-          <Field label="Password"><input name="password1" type="password" autoComplete="new-password" minLength={8} required /></Field>
-          <Field label="Confirm password"><input name="password2" type="password" autoComplete="new-password" required /></Field>
+          <Field label="Password"><PasswordInput name="password1" placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} required /></Field>
+          <Field label="Confirm password"><PasswordInput name="password2" placeholder="Re-enter your password" autoComplete="new-password" required /></Field>
         </div>
       </section>}
       <section className="form-section" aria-labelledby="driver-details-heading">
         <h2 id="driver-details-heading">Driver details</h2>
         <div className="form-grid">
-          <Field label="Full name"><input name="name" defaultValue={driver?.name} maxLength={120} required /></Field>
-          <Field label="Contact number"><input name="contact" type="tel" defaultValue={driver?.contact} maxLength={40} required /></Field>
+          <Field label="Full name"><input placeholder="e.g. Juan Dela Cruz" name="name" defaultValue={driver?.name} maxLength={120} required /></Field>
+          <Field label="Contact number"><input placeholder="e.g. 0917 123 4567" name="contact" type="tel" defaultValue={driver?.contact} maxLength={40} required /></Field>
           <div className="form-grid-wide">
-            <Field label="Address"><input name="address" defaultValue={driver?.address} maxLength={250} required /></Field>
+            <Field label="Address"><input placeholder="e.g. 10 Rizal Street, Mabalacat" name="address" defaultValue={driver?.address} maxLength={250} required /></Field>
           </div>
         </div>
         <div className="photo-upload">
@@ -82,10 +84,10 @@ export default function DriverForm({ driver, units, onRegister }) {
       <section className="form-section" aria-labelledby="driver-documents-heading">
         <h2 id="driver-documents-heading">License and ID</h2>
         <div className="form-grid">
-          <Field label="License number"><input name="license" defaultValue={driver?.license} maxLength={50} required /></Field>
+          <Field label="License number"><input placeholder="e.g. N01-23-456789" name="license" defaultValue={driver?.license} maxLength={50} required /></Field>
           <Field label="License expiry"><input name="license_expiry" type="date" defaultValue={driver?.license_expiry} required /></Field>
         </div>
-        <p className="page-note" id="driver-upload-help">Both photos are required. Use JPEG, PNG, or WebP, up to 5 MB per photo.</p>
+        <p className="page-note" id="driver-upload-help">Both photos are required. Use JPEG or PNG, up to 5 MB per photo.</p>
         <div className="form-grid">
           {documents.map(({ name, label }) => {
             const savedPhoto = driver?.[`${name}_url`];

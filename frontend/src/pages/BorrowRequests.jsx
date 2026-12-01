@@ -1,3 +1,4 @@
+import ConfirmationModal from "../components/ConfirmationModal";
 import PaginatedList from "../components/PaginatedList";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
@@ -20,6 +21,7 @@ export default function BorrowRequests() {
   const status = filters.get("status") ?? "pending";
   const statusFilter = Object.hasOwn(statusLabels, status) ? status : "";
   const requests = useResource("requests/");
+  const [decision, setDecision] = useState(null);
   const [adding, setAdding] = useState(false);
   const visibleRequests = requests.data?.filter((request) => !statusFilter || (statusFilter === "stale" && request.stale_gps) || request.status === statusFilter || request.shift_state === statusFilter);
 
@@ -68,7 +70,7 @@ export default function BorrowRequests() {
           <DriverSelect drivers={drivers.data} />
           <JeepneySelect units={units.data} required />
           <Field label="Requested date"><input name="date" type="date" defaultValue={todayInManila()} required /></Field>
-          <Field label="Reason"><textarea name="reason" rows={3} maxLength={500} required /></Field>
+          <Field label="Reason"><textarea placeholder="e.g. Morning shift on the Xevera to Astro route" name="reason" rows={3} maxLength={500} required /></Field>
           <div className="form-actions">
             <button className="btn btn-navy" disabled={action.busy}>Save request</button>
             <button className="btn btn-gray" type="button" onClick={() => setAdding(false)} disabled={action.busy}>Cancel</button>
@@ -90,14 +92,20 @@ export default function BorrowRequests() {
             {request.status === "pending" && (
               <RecordActions label={`request from ${request.driver_name} for unit ${request.unit_no} on ${request.date}`}>
                 <button className="btn btn-gray" disabled={action.busy}
-                  onClick={() => decide(request, "approved")}>Approve</button>
+                  onClick={() => setDecision({ request, status: "approved" })}>Approve</button>
                 <button className="btn btn-red" disabled={action.busy}
-                  onClick={() => decide(request, "declined")}>Decline</button>
+                  onClick={() => setDecision({ request, status: "declined" })}>Decline</button>
               </RecordActions>
             )}
           </div>
         </article>
       )}</PaginatedList>
+      {decision && <ConfirmationModal title={decision.status === "approved" ? "Approve this booking?" : "Decline this booking?"}
+        confirmLabel={decision.status === "approved" ? "Approve" : "Decline"} destructive={decision.status === "declined"}
+        onCancel={() => setDecision(null)} onConfirm={() => { setDecision(null); decide(decision.request, decision.status); }}>
+        {decision.request.driver_name} requested unit {decision.request.unit_no} for {decision.request.date}.
+        {decision.status === "approved" && " Approval applies the unit's daily boundary."}
+      </ConfirmationModal>}
     </PageLayout>
   );
 }

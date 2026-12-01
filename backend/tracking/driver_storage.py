@@ -40,7 +40,7 @@ def check_bucket():
 
 
 def put_image(field, content, content_type):
-    extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[content_type]
+    extension = {"image/jpeg": "jpg", "image/png": "png"}[content_type]
     path = f"{field}/{uuid4().hex}.{extension}"
     request("POST", f"object/{BUCKET}/{path}", bytes(content), content_type)
     return path

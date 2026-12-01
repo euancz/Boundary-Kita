@@ -1,3 +1,5 @@
+import PasswordInput from "../components/PasswordInput";
+import { Field } from "../components/FleetOptions";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -9,7 +11,6 @@ const departureDuration = 1050;
 const loadingDuration = 800;
 
 export default function Login({ onLogin }) {
-  const [showPassword, setShowPassword] = useState(false);
   const [transition, setTransition] = useState(null);
   const action = useAction();
   const departing = transition?.phase === "departure";
@@ -46,24 +47,10 @@ export default function Login({ onLogin }) {
         <h1>Sign in</h1>
       </div>
       <form className="login-form" onSubmit={handleLogin}>
-        <div className="form-field">
-          <label htmlFor="username">Username</label>
-          <input id="username" name="username" autoComplete="username"
-            autoCapitalize="none" spellCheck={false} required disabled={departing} />
-        </div>
-        <div className="form-field">
-          <label htmlFor="password">Password</label>
-          <div className="password-field">
-            <input id="password" name="password" type={showPassword ? "text" : "password"}
-              autoComplete="current-password" required disabled={departing} />
-            <button type="button" className="password-toggle" aria-controls="password"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              disabled={departing}
-              onClick={() => setShowPassword((visible) => !visible)}>
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
-        </div>
+        <Field label="Username"><input name="username" autoComplete="username" placeholder="e.g. juan.delacruz"
+          autoCapitalize="none" spellCheck={false} required disabled={departing} /></Field>
+        <Field label="Password"><PasswordInput name="password" autoComplete="current-password"
+          placeholder="Enter your password" required disabled={departing} /></Field>
         {action.error && <p className="operation-error" role="alert">{action.error}</p>}
         <button className="btn btn-navy login-submit" type="submit" disabled={action.busy || departing}>
           {departing && <Check size={17} aria-hidden="true" />}

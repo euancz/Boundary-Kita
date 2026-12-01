@@ -55,16 +55,13 @@
 }
 .login-register a:hover { color: var(--ink); text-decoration-thickness: 2px; }
 .password-field { position: relative; }
-.login-form .password-field input { padding-inline-end: 65px; }
+.form-field .password-field input { width: 100%; padding-inline-end: 48px; }
 .password-toggle {
   position: absolute;
   inset: 3px 3px 3px auto;
   display: grid;
   place-items: center;
-  width: 56px;
-  font-size: .83rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  width: 40px;
   border: 0;
   border-radius: 4px;
   background: transparent;
