@@ -37,9 +37,7 @@ export default function Dashboard() {
       <section aria-labelledby="overview-heading">
         <div className="section-header">
           <h2 id="overview-heading">Daily summary</h2>
-          <div className="topbar-tools"><p className="dashboard-date"><CalendarDays size={15} aria-hidden="true" />{dashboardDate.format(new Date())}</p>
-            <Link className="btn btn-navy" to="/closeout">Daily closeout</Link>
-          </div>
+          <p className="dashboard-date"><CalendarDays size={15} aria-hidden="true" />{dashboardDate.format(new Date())}</p>
         </div>
         <RecordsFeedback resources={[overview]} layout="metrics" />
         {overview.data && <dl className="overview-grid">
