@@ -1,3 +1,4 @@
+import DocumentPreview from "../components/DocumentPreview";
 import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import RecordActions from "../components/RecordActions";
@@ -38,8 +39,8 @@ function DriverSummary({ driver }) {
         <dt>Address</dt><dd>{driver.address}</dd>
       </dl>
       {(driver.license_photo_url || driver.national_id_photo_url) && <div className="driver-document-links">
-          {driver.license_photo_url && <a className="driver-document-link" href={driver.license_photo_url} target="_blank" rel="noreferrer">Driver’s license</a>}
-          {driver.national_id_photo_url && <a className="driver-document-link" href={driver.national_id_photo_url} target="_blank" rel="noreferrer">National ID</a>}
+          {driver.license_photo_url && <DocumentPreview src={driver.license_photo_url} title={`Driver’s license - ${driver.name}`}>Driver’s license</DocumentPreview>}
+          {driver.national_id_photo_url && <DocumentPreview src={driver.national_id_photo_url} title={`National ID - ${driver.name}`}>National ID</DocumentPreview>}
       </div>}
     </details>
   </div>;

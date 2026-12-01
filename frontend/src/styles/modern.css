@@ -619,7 +619,7 @@
 .operations-grid + section { margin-block: 24px; }
 
 @media (hover: hover) {
-  :is(a[href], button, select, summary, input[type="checkbox"], input[type="radio"], [role="button"]):where(:not(:disabled, [aria-disabled="true"], .sidebar-overlay)):hover {
+  :is(a.btn, a.sidebar-link, a.queue-row, a.shortcut-card, a.overview-card, button:not(.driver-document-link), select, summary, input[type="checkbox"], input[type="radio"], [role="button"]):where(:not(:disabled, [aria-disabled="true"], .sidebar-overlay)):hover {
     cursor: pointer;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
                 inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 12%, transparent);
@@ -644,3 +644,7 @@
 .action-toast[data-type="error"] > svg { color: light-dark(#ad3131, #ff9999); }
 .action-toast button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+
+button.driver-document-link { background: none; border: 0; padding: 0; text-align: start; text-decoration: underline; font: inherit; color: var(--navy); }
+.document-preview { width: min(760px, calc(100% - 32px)); }
+.document-preview img { display: block; width: 100%; max-height: 70dvh; object-fit: contain; }

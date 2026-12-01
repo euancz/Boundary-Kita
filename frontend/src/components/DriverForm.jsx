@@ -1,3 +1,4 @@
+import DocumentPreview from "./DocumentPreview";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserRound } from "lucide-react";
@@ -97,7 +98,7 @@ export default function DriverForm({ driver, units, onRegister }) {
                     aria-describedby="driver-upload-help" />
                 </Field>
                 {savedPhoto && (
-                  <a className="driver-document-link" href={savedPhoto} target="_blank" rel="noreferrer">View saved {label.toLowerCase()}</a>
+                  <DocumentPreview src={savedPhoto} title={label}>View saved {label.toLowerCase()}</DocumentPreview>
                 )}
               </div>
             );

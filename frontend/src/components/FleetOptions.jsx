@@ -1,12 +1,14 @@
-import { cloneElement, useId } from "react";
+import { cloneElement, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 export function Field({ label, children }) {
   const id = useId();
+  const [missing, setMissing] = useState(false);
   const isSelect = children.type === "select";
   return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}{!isSelect && children.props.required && <span className="required-marker" aria-hidden="true"> *</span>}</label>
+    <div className="form-field" onInvalidCapture={event => setMissing(event.target.validity.valueMissing)}
+      onInputCapture={event => { if (!event.target.validity?.valueMissing) setMissing(false); }}>
+      <label htmlFor={id}>{label}{missing && !isSelect && children.props.required && <span className="required-marker" aria-hidden="true"> *</span>}</label>
       {isSelect ? (
         <div className="select-control">
           {cloneElement(children, { id })}
