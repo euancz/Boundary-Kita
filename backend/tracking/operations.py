@@ -16,7 +16,8 @@ from rest_framework import mixins, viewsets
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
+from django.core import signing
+from .driver_portal import INVITE_SALT, OperatorOnly, is_driver
 from rest_framework.response import Response
 
 from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
@@ -31,7 +32,9 @@ from .serializers import (
 @never_cache
 @ensure_csrf_cookie
 def session(request):
-    return JsonResponse({"username": request.user.get_username() if request.user.is_authenticated else None})
+    if not request.user.is_authenticated:
+        return JsonResponse({"username": None})
+    return JsonResponse({"username": request.user.get_username(), "role": "driver" if is_driver(request.user) else "operator"})
 
 
 @require_POST
@@ -48,7 +51,7 @@ def sign_in(request):
     if user is None:
         return JsonResponse({"error": "Incorrect username or password."}, status=401)
     login(request, user)
-    return JsonResponse({"username": user.get_username()})
+    return JsonResponse({"username": user.get_username(), "role": "driver" if is_driver(user) else "operator"})
 
 
 @require_POST
@@ -63,6 +66,8 @@ def sign_out(request):
 def dashboard(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to continue."}, status=401)
+    if is_driver(request.user):
+        return JsonResponse({"error": "Operator access required."}, status=403)
     today = timezone.localdate()
     start = timezone.make_aware(datetime.combine(today, time.min))
     end = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
@@ -84,7 +89,7 @@ def dashboard(request):
 @method_decorator(never_cache, name="dispatch")
 class OperatorViewSet(viewsets.GenericViewSet):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [OperatorOnly]
 
 
 class FleetViewSet(
@@ -107,6 +112,13 @@ class DriverViewSet(FleetViewSet):
         .select_related("jeepney").order_by("name", "id")
     )
     serializer_class = DriverSerializer
+
+    @action(detail=True, methods=["post"])
+    def invitation(self, request, pk=None):
+        driver = self.get_object()
+        if hasattr(driver, "driveraccount"):
+            return Response({"detail": "This driver already has an account."}, status=409)
+        return Response({"invitation": signing.dumps(driver.pk, salt=INVITE_SALT)})
 
     @action(detail=True, methods=["get"])
     def photo(self, request, pk=None):

@@ -27,7 +27,7 @@
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 56px;
+  width: 36px;
   height: 36px;
   border-radius: 7px;
   background: transparent;
@@ -35,7 +35,7 @@
   flex: none;
 }
 
-.brand-mark img { width: 56px; height: auto; }
+.brand-mark img { display: block; width: 36px; height: 36px; }
 .theme-toggle {
   display: inline-grid;
   flex: none;
@@ -54,6 +54,12 @@
 .login-brand { justify-content: space-between; }
 :is(.btn, .theme-toggle, .record-more, .gps-refresh, .gps-center-btn):active:not(:disabled) { transform: translateY(1px); }
 .app-shell { display: flex; min-height: 100dvh; }
+.driver-workspace { width: min(100%, 820px); margin: auto; padding: clamp(16px, 4vw, 40px); }
+.driver-workspace > h1 { margin-block: 32px 20px; letter-spacing: -.04em; }
+.driver-section { padding: clamp(16px, 3vw, 24px); margin-block: 16px; }
+.driver-balance { font-size: 2rem; font-weight: 700; margin: 12px 0; }
+.driver-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-block: 12px; overflow-wrap: anywhere; }
+.driver-line p { color: var(--muted); margin: 4px 0 0; font-size: .88rem; }
 
 .app-sidebar {
   --surface: light-dark(#142f4c, #0d1725);

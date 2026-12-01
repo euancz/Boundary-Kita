@@ -1,5 +1,6 @@
 
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -84,6 +85,11 @@ class Driver(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class DriverAccount(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    driver = models.OneToOneField(Driver, on_delete=models.PROTECT)
 
 
 class BoundaryRecord(models.Model):

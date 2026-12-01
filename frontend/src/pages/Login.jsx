@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { Link } from "react-router-dom";
 import LoginLayout, { LoginLoading } from "../components/LoginLayout";
 import { api } from "../api";
 import { useAction } from "../hooks";
@@ -42,7 +43,7 @@ export default function Login({ onLogin }) {
   return (
     <LoginLayout departureDuration={departing ? departureDuration : undefined}>
       <div className="login-heading">
-        <h1>Operator sign-in</h1>
+        <h1>Sign in</h1>
       </div>
       <form className="login-form" onSubmit={handleLogin}>
         <div className="form-field">
@@ -69,6 +70,7 @@ export default function Login({ onLogin }) {
           {departing ? "Signed in" : action.busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <p><Link className="driver-document-link" to="/register">Register as a driver</Link></p>
     </LoginLayout>
   );
 }

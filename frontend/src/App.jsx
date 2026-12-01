@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom
 import { api } from "./api";
 
 import Login from "./pages/Login";
+import DriverPortal from "./pages/DriverPortal";
 import LoginLayout from "./components/LoginLayout";
 import Dashboard from "./pages/Dashboard";
 import DriverProfiles from "./pages/DriverProfiles";
@@ -38,7 +39,7 @@ function App() {
   if (!session) {
     return (
       <LoginLayout>
-        <h1>Operator sign-in</h1>
+        <h1>Sign in</h1>
         <p className={failure ? "operation-error" : "page-note"} role={failure ? "alert" : "status"}>
           {failure || "Checking session…"}
         </p>
@@ -59,11 +60,13 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/register" element={session.username ? <Navigate to="/" replace /> : <DriverPortal onRegister={setSession} />} />
+        <Route path="/driver" element={session.role === "driver" ? <DriverPortal signOut={signOut} /> : <Navigate to="/" replace />} />
         <Route path="/" element={session.username
-          ? <Navigate to="/dashboard" replace />
+          ? <Navigate to={session.role === "driver" ? "/driver" : "/dashboard"} replace />
           : <Login onLogin={setSession} />}
         />
-        <Route element={session.username
+        <Route element={session.username && session.role !== "driver"
           ? <Outlet context={{ username: session.username, signOut }} />
           : <Navigate to="/" replace />}
         >

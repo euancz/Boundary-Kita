@@ -9,6 +9,7 @@ import { useAction, useResource } from "../hooks";
 
 export default function DriverProfiles() {
   const [search, setSearch] = useState("");
+  const [invite, setInvite] = useState(null);
   const drivers = useResource("drivers/");
   const action = useAction();
   const query = search.trim().toLowerCase();
@@ -32,6 +33,11 @@ export default function DriverProfiles() {
         <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
       <RecordsFeedback resources={[drivers]} action={action} />
+      {invite && <div className="storyboard-form">
+        <label htmlFor="driver-invite">Private sign-up link for {invite.name} · expires in 24 hours</label>
+        <input id="driver-invite" readOnly value={invite.url} onFocus={event => event.target.select()} />
+        <button className="btn btn-gray" onClick={() => setInvite(null)}>Close</button>
+      </div>}
       {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
       {filtered.map((driver) => (
         <article className="record-card management-record" key={driver.id}>
@@ -55,6 +61,10 @@ export default function DriverProfiles() {
           <div className="record-actions">
             <RecordActions label={driver.name}>
               <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
+              <button className="btn btn-gray" disabled={action.busy} onClick={() => action.run(async () => {
+                const result = await api("drivers/" + driver.id + "/invitation/", { method: "POST" });
+                setInvite({ name: driver.name, url: window.location.origin + "/register#invite=" + encodeURIComponent(result.invitation) });
+              })}>Invite driver</button>
               <button className="btn btn-red" disabled={action.busy} onClick={() => archive(driver)}>Archive</button>
             </RecordActions>
           </div>

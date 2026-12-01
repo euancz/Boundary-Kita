@@ -10,12 +10,15 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import Jeepney, GPSLog
+from .driver_portal import is_driver
 
 @require_GET
 @never_cache
 def latest_location(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in to continue."}, status=401)
+    if is_driver(request.user):
+        return JsonResponse({"error": "Operator access required."}, status=403)
     logs = GPSLog.objects.select_related("jeepney").filter(jeepney__archived=False)
     unit_id = request.GET.get("jeepney_id")
     if unit_id is not None:
