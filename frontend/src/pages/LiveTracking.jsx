@@ -5,9 +5,12 @@ import {
   TileLayer,
   Marker,
   Popup,
+  CircleMarker, Polyline, Tooltip,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
+import jeepneyMarker from "../assets/jeepney-icon.svg";
+import { locateOnRoute, useTripRoute } from "../components/useTripRoute";
 
 import {
   BusFront,
@@ -28,43 +31,48 @@ import { useResource } from "../hooks";
 
 import "leaflet/dist/leaflet.css";
 
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
-
 const DEFAULT_POSITION = [15.179, 120.589];
 
 const jeepneyIcon = L.icon({
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
+  className: "trip-vehicle-marker",
+  iconUrl: jeepneyMarker,
+  iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
 });
 
-function MapController({ position, centerRequest }) {
+function MapController({ position, centerRequest, route, trip, unit }) {
   const map = useMap();
   const lastCenterRequest = useRef(null);
   const latitude = position?.[0];
   const longitude = position?.[1];
+  const frame = useRef("");
 
   useEffect(() => {
-    if (latitude != null && longitude != null && lastCenterRequest.current !== centerRequest) {
-      lastCenterRequest.current = centerRequest;
-      map.flyTo([latitude, longitude], Math.max(map.getZoom(), 15), {
-        duration: 0.8,
-      });
+    const key = [unit, route?.id, Boolean(trip?.points), latitude != null].join(":");
+    if (latitude != null && centerRequest && lastCenterRequest.current !== centerRequest) {
+      map.setView([latitude, longitude], 16);
+    } else if (frame.current !== key) {
+      const bounds = L.latLngBounds(trip?.points || []);
+      if (route?.end_latitude != null) {
+        bounds.extend([route.start_latitude, route.start_longitude]);
+        bounds.extend([route.end_latitude, route.end_longitude]);
+      }
+      if (latitude != null) bounds.extend([latitude, longitude]);
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [38, 40], maxZoom: 16 });
     }
-  }, [centerRequest, latitude, longitude, map]);
+    frame.current = key;
+    lastCenterRequest.current = centerRequest;
+  }, [centerRequest, latitude, longitude, map, route, trip, unit]);
 
   return null;
 }
 
 export default function LiveTracking() {
   const units = useResource("jeepneys/");
+  const routes = useResource("routes/");
   const [unitId, setUnitId] = useState("");
   return (
-    <PageLayout title="Live GPS Map" description="Last reported positions and speeds for your jeepneys">
-      <RecordsFeedback resources={[units]} />
+    <PageLayout title="Live GPS Map" description="Track a jeepney along its assigned route">
+      <RecordsFeedback resources={[units, routes]} />
       {units.data?.length > 0 && (
         <div className="toolbar">
           <Field label="Jeepney">
@@ -75,12 +83,12 @@ export default function LiveTracking() {
           </Field>
         </div>
       )}
-      <TrackingPanel key={unitId} unitId={unitId} />
+      <TrackingPanel key={unitId} unitId={unitId} units={units.data} routes={routes.data} />
     </PageLayout>
   );
 }
 
-function TrackingPanel({ unitId }) {
+function TrackingPanel({ unitId, units, routes }) {
   const [location, setLocation] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -130,6 +138,15 @@ function TrackingPanel({ unitId }) {
   const position = location
     ? [Number(location.latitude), Number(location.longitude)]
     : null;
+  const unit = units?.find(item => unitId ? String(item.id) === unitId : item.unit_no === location?.jeepney);
+  const route = routes?.find(item => item.id === unit?.route);
+  const trip = useTripRoute(route);
+  const match = locateOnRoute(position, trip);
+  const destination = route?.end_latitude != null ? [Number(route.end_latitude), Number(route.end_longitude)] : null;
+  const direct = position && destination ? L.latLng(position).distanceTo(destination) : null;
+  const distance = match?.metres ?? direct;
+  const distanceLabel = distance == null ? "Distance unavailable"
+    : distance < 1000 ? Math.round(distance) + " m" : (distance / 1000).toFixed(1) + " km";
 
   const reportTime = location?.recorded_at
     ? new Date(location.recorded_at)
@@ -159,7 +176,7 @@ function TrackingPanel({ unitId }) {
             </div>
             <div>
               <small>Tracked jeepney</small>
-              <h3>{location?.jeepney || "No vehicle data"}</h3>
+              <h3>{unit?.unit_no || location?.jeepney || "Awaiting GPS"}</h3>
             </div>
           </div>
 
@@ -171,6 +188,15 @@ function TrackingPanel({ unitId }) {
             )}
             <span>{status}</span>
           </div>
+
+          <section className="trip-distance">
+            <small>{route?.name || (unit && !unit.route ? "No assigned route" : "Route to destination")}</small>
+            <strong>{distanceLabel}</strong>
+            <span>{match ? "Estimated road distance to destination" : distance != null ? "Straight-line distance to destination" :
+              destination ? "Waiting for a GPS position" : route ? "Add endpoint pins in Jeepney Routes" : "Select a jeepney with a mapped route"}</span>
+            {position && trip?.points && !match && <span>Jeepney is outside the estimated route.</span>}
+            {trip?.error && <span>Street route unavailable.</span>}
+          </section>
 
           <div className="gps-detail-card">
             <div className="gps-detail-icon">
@@ -229,7 +255,7 @@ function TrackingPanel({ unitId }) {
           <div className="gps-map-toolbar">
             <span>
               <MapPinned size={16} aria-hidden="true" />
-              Vehicle location
+              {route?.name || "Vehicle location"}
             </span>
             <button
               className="gps-refresh"
@@ -254,8 +280,18 @@ function TrackingPanel({ unitId }) {
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
 
+            {trip?.points && <Polyline positions={trip.points} pathOptions={{ color: match ? "#66788b" : "#147860", weight: 5 }} />}
+            {match && <Polyline positions={[match.point, ...trip.points.slice(match.index)]} pathOptions={{ color: "#00815e", weight: 6 }} />}
+            {destination && <>
+              <CircleMarker center={[route.start_latitude, route.start_longitude]} radius={6} pathOptions={{ color: "#fff", fillColor: "#526176", fillOpacity: 1 }}>
+                <Tooltip>Start</Tooltip>
+              </CircleMarker>
+              <CircleMarker center={destination} radius={8} pathOptions={{ color: "#fff", fillColor: "#17354e", fillOpacity: 1 }}>
+                <Tooltip permanent direction="top" offset={[0,-8]}>Destination</Tooltip>
+              </CircleMarker>
+            </>}
             {position && (
-              <Marker position={position} icon={jeepneyIcon}>
+              <Marker position={position} icon={jeepneyIcon} alt={`Jeepney ${location.jeepney}`}>
                 <Popup>
                   <strong>{location.jeepney}</strong>
                   <p>Latitude: {position[0].toFixed(6)}</p>
@@ -269,6 +305,7 @@ function TrackingPanel({ unitId }) {
             )}
 
             <MapController
+              unit={unit?.id} route={route} trip={trip}
               position={position}
               centerRequest={centerRequest}
             />

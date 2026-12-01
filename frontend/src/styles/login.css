@@ -4,7 +4,7 @@
   align-items: center;
   overflow: clip;
   padding: clamp(16px, 4vh, 42px) clamp(24px, 5vw, 72px);
-  background: radial-gradient(ellipse at 50% 30%, #f8fbff, #e8eff7 80%);
+  background: linear-gradient(145deg, #faf8f1, #edf3f4 65%, #dce8f1);
 }
 
 .login-frame {
@@ -65,6 +65,8 @@
 .login-screen--departing .login-form .login-submit { opacity: 1; }
 
 .login-artwork {
+  position: relative;
+  isolation: isolate;
   display: grid;
   align-content: center;
   min-width: 0;
@@ -73,9 +75,26 @@
   border-inline-start: 1px solid #d7e2ee;
   border-radius: 0 19px 19px 0;
   background:
-    radial-gradient(ellipse at 52% 40%, #f6faff 2%, #eaf3fc 32%, transparent 68%),
-    linear-gradient(154deg, #e7effa, #d7e6f6);
+    radial-gradient(circle at 75% 24%, #ffda82 0 8%, transparent 8.3%),
+    linear-gradient(176deg, #a8d2df 0%, #e4eee6 45%, #ffecd0 72%, #d7e4da);
   color: var(--navy-dark);
+}
+
+.login-artwork::before, .login-artwork::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+.login-artwork::before {
+  background: #aac9c5;
+  clip-path: polygon(0 58%, 18% 48%, 28% 51%, 49% 36%, 63% 45%, 74% 41%, 100% 54%, 100% 100%, 0 100%);
+}
+.login-artwork::after {
+  background: linear-gradient(#83afaa 45%, #d7e5d9 82%);
+  clip-path: polygon(0 66%, 22% 56%, 42% 62%, 67% 50%, 79% 54%, 100% 46%, 100% 100%, 0 100%);
 }
 
 .login-scene {
@@ -137,6 +156,10 @@
 .login-jeepney-body::after { left: 81.6%; background-position: 83.96% 89.74%; }
 
 .login-artwork figcaption {
+  justify-self: start;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f9fbf3ed;
   display: flex;
   align-items: center;
   gap: 7px;
