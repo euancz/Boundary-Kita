@@ -3,10 +3,13 @@ from decimal import Decimal
 from io import BytesIO
 
 from PIL import Image, ImageOps
+from django.conf import settings
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
 from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
+from . import driver_storage
 
 
 class RouteSerializer(serializers.ModelSerializer):
@@ -137,6 +140,40 @@ class DriverSerializer(FleetSerializer):
                 return output.getvalue()
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             raise serializers.ValidationError({field: "Unable to read the image."}) from exc
+
+    def create(self, validated_data):
+        return self.save_images(None, validated_data)
+
+    def update(self, instance, validated_data):
+        return self.save_images(instance, validated_data)
+
+    def save_images(self, instance, data):
+        fields = [field for field in self.image_limits if field in data]
+        if fields and not settings.SUPABASE_URL and any(getattr(instance, f"{f}_path", "") for f in fields):
+            raise driver_storage.StorageError()
+        if not fields or not settings.SUPABASE_URL:
+            return super().create(data) if instance is None else super().update(instance, data)
+        driver_storage.check_bucket()
+        uploaded = []
+        replaced = []
+        try:
+            with transaction.atomic():
+                if instance is not None:
+                    instance = Driver.objects.select_for_update().get(pk=instance.pk)
+                for field in fields:
+                    column = f"{field}_path"
+                    if previous := getattr(instance, column, ""):
+                        replaced.append(previous)
+                    path = driver_storage.put_image(field, data[field], data[f"{field}_type"])
+                    uploaded.append(path)
+                    data[column] = path
+                    data[field] = None
+                result = super().create(data) if instance is None else super().update(instance, data)
+                transaction.on_commit(lambda: driver_storage.discard_images(replaced))
+                return result
+        except Exception:
+            driver_storage.discard_images(uploaded)
+            raise
 
 
 class RegisteredFleetSerializer(serializers.ModelSerializer):

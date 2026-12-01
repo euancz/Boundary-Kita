@@ -77,6 +77,9 @@ class Driver(models.Model):
     license_photo_type = models.CharField(max_length=20, blank=True)
     national_id_photo = models.BinaryField(blank=True, null=True)
     national_id_photo_type = models.CharField(max_length=20, blank=True)
+    photo_path = models.CharField(max_length=160, blank=True, db_default="", editable=False)
+    license_photo_path = models.CharField(max_length=160, blank=True, db_default="", editable=False)
+    national_id_photo_path = models.CharField(max_length=160, blank=True, db_default="", editable=False)
     archived = models.BooleanField(default=False)
 
     def __str__(self):

@@ -20,6 +20,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
+from . import driver_storage
 from .serializers import (
     BoundaryRecordSerializer, BorrowRequestSerializer, DriverSerializer,
     JeepneySerializer, RouteSerializer,
@@ -124,7 +125,9 @@ class DriverViewSet(FleetViewSet):
         content_type = getattr(driver, f"{field}_type")
         if not content_type:
             raise Http404
-        response = HttpResponse(getattr(driver, field), content_type=content_type)
+        path = getattr(driver, f"{field}_path")
+        content = driver_storage.read_image(path) if path else getattr(driver, field)
+        response = HttpResponse(content, content_type=content_type)
         response["Cache-Control"] = "private, no-store"
         return response
 

@@ -1,14 +1,17 @@
 from decimal import Decimal
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 
 from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney
+from . import driver_storage
 
 
 class OperationsTests(TestCase):
@@ -34,7 +37,18 @@ class OperationsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(client.get("/api/drivers/").json()[0]["id"], self.driver.id)
 
+    @override_settings(SUPABASE_URL="https://storage.example")
     def test_driver_documents_are_required_and_can_be_viewed_and_replaced(self):
+        objects = {}
+
+        def put(field, content, content_type):
+            path = f"{field}/{len(objects)}"
+            objects[path] = content
+            return path
+
+        self.enterContext(patch.object(driver_storage, "put_image", side_effect=put))
+        self.enterContext(patch.object(driver_storage, "read_image", side_effect=objects.__getitem__))
+        self.enterContext(patch.object(driver_storage, "check_bucket"))
         def upload(color):
             data = BytesIO()
             Image.new("RGB", (20, 12), color).save(data, format="PNG")
@@ -65,6 +79,9 @@ class OperationsTests(TestCase):
         }, format="multipart")
         self.assertEqual(created.status_code, 201)
         driver = created.json()
+        stored = Driver.objects.get(pk=driver["id"])
+        self.assertIsNone(stored.license_photo)
+        self.assertIn(stored.license_photo_path, objects)
         detail_url = f"/api/drivers/{driver['id']}/"
         license_url = driver["license_photo_url"]
         id_url = driver["national_id_photo_url"]
@@ -82,6 +99,26 @@ class OperationsTests(TestCase):
         self.assertEqual(replacement.status_code, 200)
         self.assertNotEqual(client.get(license_url).content, original_license)
         self.assertEqual(client.get(id_url).content, original_id)
+
+    def test_backfill_keeps_original_until_verified_and_skips_completed_rows(self):
+        from django.core.management import CommandError
+        Driver.objects.filter(pk=self.driver.pk).update(photo=b"original", photo_type="image/jpeg")
+        self.enterContext(patch.object(driver_storage, "check_bucket"))
+        put = self.enterContext(patch.object(driver_storage, "put_image", return_value="photo/example.jpg"))
+        read = self.enterContext(patch.object(driver_storage, "read_image", return_value=b"truncated"))
+        discard = self.enterContext(patch.object(driver_storage, "discard_images"))
+        with self.assertRaises(CommandError):
+            call_command("migrate_driver_images")
+        discard.assert_called_once_with(["photo/example.jpg"])
+        self.driver.refresh_from_db()
+        self.assertEqual(self.driver.photo, b"original")
+        read.return_value = b"original"
+        call_command("migrate_driver_images")
+        call_command("migrate_driver_images")
+        self.driver.refresh_from_db()
+        self.assertIsNone(self.driver.photo)
+        self.assertEqual(self.driver.photo_path, "photo/example.jpg")
+        self.assertEqual(put.call_count, 2)
 
     def test_boundary_cannot_be_duplicated_and_payment_is_idempotent(self):
         self.client.force_login(self.user)

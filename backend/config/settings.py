@@ -161,3 +161,6 @@ TRACKER_API_TOKEN = os.environ.get(
     "TRACKER_API_TOKEN",
     ""
 )
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SUPABASE_STORAGE_KEY = os.environ.get("SUPABASE_STORAGE_KEY", "")
