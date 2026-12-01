@@ -65,7 +65,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
             <button className="btn btn-gray" disabled={action.busy} onClick={() => setShift({ request: current, operation: "return" })}>Return jeepney</button></div>
         </section>}
         {view === "dashboard" && <section aria-label="Driver overview">
-          <div className="section-header"><h2>Daily summary</h2><Link className="panel-link" to="/driver/map">Open GPS map →</Link></div>
+          <div className="section-header"><h2>Daily summary</h2></div>
           <div className="driver-metrics">
             <Link className="overview-card featured-metric" to="/driver/boundaries"><span>Remaining balance</span><strong>{pesos(data.balance)}</strong></Link>
             <Link className="overview-card" to="/driver/jeepneys"><span>Available today</span><strong>{data.units.length}</strong></Link>
