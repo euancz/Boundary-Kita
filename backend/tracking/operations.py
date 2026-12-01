@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta
 
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, OuterRef, Sum
+from django.db.models import Count, F, Q, Exists, OuterRef, Sum
 from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.utils import timezone
@@ -20,10 +20,10 @@ from django.core import signing
 from .driver_portal import INVITE_SALT, OperatorOnly, is_driver
 from rest_framework.response import Response
 
-from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
+from .models import BoundaryPayment, BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
 from . import driver_storage
 from .serializers import (
-    BoundaryRecordSerializer, BorrowRequestSerializer, DriverSerializer,
+    PaymentInput, BoundaryRecordSerializer, BorrowRequestSerializer, DriverSerializer,
     JeepneySerializer, RouteSerializer,
 )
 
@@ -71,11 +71,11 @@ def dashboard(request):
     today = timezone.localdate()
     start = timezone.make_aware(datetime.combine(today, time.min))
     end = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
-    total = BoundaryRecord.objects.filter(paid_at__gte=start, paid_at__lt=end).aggregate(
+    total = BoundaryPayment.objects.filter(recorded_at__gte=start, recorded_at__lt=end).aggregate(
         total=Sum("amount")
     )["total"]
     unpaid = BoundaryRecord.objects.filter(date=today, paid_at__isnull=True).aggregate(
-        count=Count("id"), total=Sum("amount"),
+        count=Count("id"), total=Sum(F("amount") - F("collected")),
     )
     return JsonResponse({
         "jeepneys": Jeepney.objects.filter(archived=False).count(),
@@ -163,11 +163,16 @@ class BoundaryViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, OperatorVi
     queryset = BoundaryRecord.objects.select_related("driver", "jeepney").order_by("-date", "-id")
     serializer_class = BoundaryRecordSerializer
 
+    def get_queryset(self):
+        return self.queryset.prefetch_related("payments") if self.action == "list" else self.queryset
+
     def perform_create(self, serializer):
         paid = serializer.validated_data.pop("paid")
         try:
             with transaction.atomic():
-                serializer.save(paid_at=timezone.now() if paid else None)
+                record = serializer.save()
+                if paid:
+                    self.apply_payment(record, record.amount)
         except IntegrityError as exc:
             if self.queryset.filter(
                 jeepney=serializer.validated_data["jeepney"], date=serializer.validated_data["date"]
@@ -175,12 +180,65 @@ class BoundaryViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, OperatorVi
                 raise ValidationError("A boundary already exists for this jeepney and date.") from exc
             raise
 
-    @action(detail=True, methods=["post"], url_path="pay")
+    def apply_payment(self, record, amount, **details):
+        payment = record.payments.create(amount=amount, operator=self.request.user, **details)
+        record.collected += amount
+        record.paid_at = payment.recorded_at if record.collected == record.amount else None
+        record.save(update_fields=["collected", "paid_at"])
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
     def pay(self, request, pk=None):
-        record = self.get_object()
-        self.get_queryset().filter(pk=record.pk, paid_at__isnull=True).update(paid_at=timezone.now())
-        record.refresh_from_db()
+        record = self.get_queryset().select_for_update(of=("self",)).get(pk=self.get_object().pk)
+        if request.data:
+            entry = PaymentInput(data=request.data)
+            entry.is_valid(raise_exception=True)
+            values = entry.validated_data
+            prior = BoundaryPayment.objects.filter(token=values["token"]).first()
+            if prior:
+                if (prior.record_id, prior.amount, prior.reason) != (record.pk, values["amount"], values.get("reason", "")):
+                    raise ValidationError("This payment reference has already been used.")
+            else:
+                amount = values["amount"]
+                if amount == 0 or not 0 <= record.collected + amount <= record.amount:
+                    raise ValidationError("The payment must leave the collected total between zero and the boundary.")
+                if amount < 0 and not values.get("reason"):
+                    raise ValidationError("Enter a reason for the correction.")
+                self.apply_payment(record, **values)
+        elif record.collected < record.amount:
+            self.apply_payment(record, record.amount - record.collected)
+        record = self.get_queryset().get(pk=record.pk)
         return Response(self.get_serializer(record).data)
+
+    @action(detail=False, methods=["get"])
+    def closeout(self, request):
+        try:
+            day = datetime.strptime(request.query_params.get("date", ""), "%Y-%m-%d").date()
+        except ValueError:
+            raise ValidationError("Select a valid closeout date.")
+        if day > timezone.localdate():
+            raise ValidationError("Select today or an earlier closeout date.")
+        end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+        shifts = BorrowRequest.objects.filter(status="approved").filter(
+            Q(date=day) | Q(date__lt=day, started_at__lt=end) &
+            (Q(returned_at__isnull=True) | Q(returned_at__date__gte=day))
+        ).select_related("driver", "jeepney")
+        rows = {}
+        for shift in shifts:
+            returned = shift.returned_at if shift.returned_at and shift.returned_at < end else None
+            state = "Returned" if returned else "On road" if shift.started_at and shift.started_at < end else "Reserved"
+            rows[(shift.jeepney_id, shift.date)] = dict(unit=shift.jeepney.unit_no, driver=shift.driver.name,
+                booking=shift.date, state=state, returned=returned, due=0, collected=0)
+        matching_shift = shifts.filter(jeepney_id=OuterRef("jeepney_id"), date=OuterRef("date"))
+        records = self.queryset.filter(Q(date=day) | Exists(matching_shift)).only(
+            "date", "amount", "driver__name", "jeepney__unit_no"
+        ).annotate(as_of=Sum("payments__amount", filter=Q(payments__recorded_at__lt=end)))
+        for record in records:
+            key = (record.jeepney_id, record.date)
+            row = rows.setdefault(key, dict(unit=record.jeepney.unit_no, driver=record.driver.name,
+                booking=record.date, state="Boundary only", returned=None))
+            row.update(due=record.amount, collected=record.as_of or 0)
+        return Response({"date": day, "rows": sorted(rows.values(), key=lambda row: (row["unit"], row["booking"]))})
 
 
 class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, OperatorViewSet):
@@ -204,6 +262,8 @@ class BorrowRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, Opera
             borrow_request.refresh_from_db()
             if borrow_request.status == status:
                 return Response(self.get_serializer(borrow_request).data)
+            if unit.archived or unit.status != "active":
+                raise ValidationError("This jeepney is unavailable for booking.")
             if borrow_request.date == timezone.localdate() and self.queryset.filter(
                 jeepney=unit, started_at__isnull=False, returned_at__isnull=True,
             ).exists():

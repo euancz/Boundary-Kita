@@ -9,7 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Jeepney, GPSLog
+from .models import BorrowRequest, Jeepney, GPSLog
 from .driver_portal import is_driver, trackable_bookings
 
 @require_GET
@@ -59,7 +59,10 @@ def location_response(logs):
             "message": "No GPS data available"
         })
 
+    shift = BorrowRequest.objects.filter(jeepney=gps.jeepney, started_at__isnull=False,
+                                         returned_at__isnull=True).select_related("jeepney__route").first()
     return JsonResponse({
+        "leg": shift.route_leg() if shift else None,
         "jeepney": gps.jeepney.unit_no,
         "latitude": float(gps.latitude),
         "longitude": float(gps.longitude),

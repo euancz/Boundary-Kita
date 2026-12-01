@@ -1,4 +1,6 @@
 from decimal import Decimal
+from datetime import timedelta
+from uuid import uuid4
 from io import BytesIO
 from unittest.mock import patch
 
@@ -119,6 +121,39 @@ class OperationsTests(TestCase):
         self.assertIsNone(self.driver.photo)
         self.assertEqual(self.driver.photo_path, "photo/example.jpg")
         self.assertEqual(put.call_count, 2)
+
+    def test_installments_corrections_and_historical_closeout(self):
+        self.client.force_login(self.user)
+        day = timezone.localdate() - timedelta(days=1)
+        record = BoundaryRecord.objects.create(driver=self.driver, jeepney=self.unit, date=day, amount=500)
+        url = f"/api/boundaries/{record.pk}/pay/"
+        partial = {"amount": "300", "token": str(uuid4())}
+        def post(body):
+            return self.client.post(url, body, content_type="application/json")
+        self.assertEqual(post(partial).status_code, 200)
+        self.assertEqual(post(partial).json()["collected"], "300.00")
+        self.assertEqual(post({"amount": 201, "token": str(uuid4())}).status_code, 400)
+        self.assertEqual(post({"amount": -50, "token": str(uuid4())}).status_code, 400)
+        corrected = post({"amount": -50, "token": str(uuid4()), "reason": "Receipt counted twice"}).json()
+        self.assertEqual(corrected["collected"], "250.00")
+        self.assertEqual(len(corrected["payments"]), 2)
+        self.assertIsNone(corrected["paid_at"])
+        row = self.client.get(f"/api/boundaries/closeout/?date={day}").json()["rows"][0]
+        self.assertEqual(Decimal(row["due"]), 500)
+        self.assertEqual(Decimal(row["collected"]), 0)
+        self.assertEqual(Decimal(self.client.get("/api/dashboard/").json()["boundary_today"]), 250)
+        self.assertEqual(self.client.post(url).json()["collected"], "500.00")
+
+    def test_maintenance_hold_blocks_approval_until_released(self):
+        self.client.force_login(self.user)
+        booking = BorrowRequest.objects.create(driver=self.driver, jeepney=self.unit)
+        url = f"/api/requests/{booking.pk}/decision/"
+        self.unit.status = "maintenance"
+        self.unit.daily_boundary = 500
+        self.unit.save()
+        self.assertEqual(self.client.post(url, {"status": "approved"}).status_code, 400)
+        self.client.patch(f"/api/jeepneys/{self.unit.pk}/", {"status": "active"}, content_type="application/json")
+        self.assertEqual(self.client.post(url, {"status": "approved"}).status_code, 200)
 
     def test_boundary_cannot_be_duplicated_and_payment_is_idempotent(self):
         self.client.force_login(self.user)

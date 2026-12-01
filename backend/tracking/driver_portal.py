@@ -4,7 +4,7 @@ from django.contrib.auth import login
 from django.core import signing
 from django.contrib.auth.forms import UserCreationForm
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from rest_framework.authentication import SessionAuthentication
@@ -12,7 +12,7 @@ from rest_framework.decorators import api_view
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
-from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, Jeepney, Route
+from .models import BoundaryPayment, BoundaryRecord, BorrowRequest, Driver, DriverAccount, Jeepney, Route
 from .serializers import BorrowRequestSerializer, DriverSerializer, RouteSerializer
 
 INVITE_SALT = "tracking.driver-registration"
@@ -156,12 +156,21 @@ def portal(request):
     except ValueError:
         return Response({"detail": "Choose a valid borrow date."}, status=400)
     requests = BorrowRequest.objects.filter(driver=driver).select_related("jeepney", "driver").order_by("-date", "-id")
+    active = requests.filter(started_at__isnull=False, returned_at__isnull=True).select_related("jeepney__route").first()
+    current_shift = None
+    if active:
+        current_shift = BorrowRequestSerializer(active).data
+        charge = BoundaryRecord.objects.filter(jeepney=active.jeepney, date=active.date, driver=driver).first()
+        current_shift.update(boundary=charge.amount if charge else 0,
+                             route=active.jeepney.route.name if active.jeepney.route else None,
+                             leg=active.route_leg())
     return Response({
+        "active_shift": current_shift,
         "name": driver.name,
-        "balance": str(unpaid.aggregate(total=Sum("amount"))["total"] or 0),
-        "unpaid": list(unpaid.order_by("-date", "-id").values("id", "date", "amount", "jeepney__unit_no")),
-        "payments": list(BoundaryRecord.objects.filter(driver=driver, paid_at__isnull=False)
-                         .order_by("-paid_at", "-id").values("id", "date", "amount", "paid_at", "jeepney__unit_no")),
+        "balance": str(unpaid.aggregate(total=Sum(F("amount") - F("collected")))["total"] or 0),
+        "unpaid": list(unpaid.order_by("-date", "-id").values("id", "date", "amount", "collected", "jeepney__unit_no")),
+        "payments": list(BoundaryPayment.objects.filter(record__driver=driver).values("id", "amount", "reason",
+            date=F("record__date"), paid_at=F("recorded_at"), jeepney__unit_no=F("record__jeepney__unit_no"))),
         "requests": BorrowRequestSerializer(requests, many=True).data,
         "date": day.isoformat(),
         "units": list(available_units(day).order_by("unit_no").values("id", "unit_no", "plate_no", "daily_boundary")),

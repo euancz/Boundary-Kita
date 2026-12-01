@@ -17,11 +17,13 @@ export default function BorrowRequests() {
   const units = useResource("jeepneys/");
   const action = useAction();
   const [filters, setFilters] = useSearchParams();
-  const status = filters.get("status");
+  const status = filters.get("status") ?? "pending";
   const statusFilter = Object.hasOwn(statusLabels, status) ? status : "";
   const requests = useResource("requests/");
   const [adding, setAdding] = useState(false);
   const visibleRequests = requests.data?.filter((request) => !statusFilter || (statusFilter === "stale" && request.stale_gps) || request.status === statusFilter || request.shift_state === statusFilter);
+
+  visibleRequests?.sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
   function save(event) {
     event.preventDefault();
@@ -48,12 +50,12 @@ export default function BorrowRequests() {
     <PageLayout title="Borrow Requests">
       <div className="toolbar">
         <Field label="Request status">
-          <select value={statusFilter} onChange={(event) => setFilters(event.target.value ? { status: event.target.value } : {})}>
+          <select value={statusFilter} onChange={(event) => setFilters({ status: event.target.value || "all" })}>
             <option value="">All statuses</option>
             {Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </Field>
-        <button className="btn btn-navy" onClick={() => setAdding(true)}
+        <button className="btn btn-gray" onClick={() => setAdding(true)}
           disabled={action.busy || !drivers.data?.length || !units.data?.length}>+ New Request</button>
       </div>
       <RecordsFeedback resources={[requests, drivers, units]} action={action} />
@@ -74,7 +76,7 @@ export default function BorrowRequests() {
         </form>
       )}
       {visibleRequests?.length === 0 && (
-        <p className="empty-state">{statusFilter ? "No requests match this status." : "No borrow requests yet."}</p>
+        <p className="empty-state">{statusFilter === "pending" ? "All caught up. No requests are waiting for a decision." : statusFilter ? "No requests match this status." : "No borrow requests yet."}</p>
       )}
       <PaginatedList key={statusFilter} items={visibleRequests || []} label="Borrow requests">{request => (
         <article className="record-card management-record" key={request.id}>

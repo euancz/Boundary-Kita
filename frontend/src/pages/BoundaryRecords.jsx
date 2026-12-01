@@ -1,3 +1,4 @@
+import RecordActions from "../components/RecordActions";
 import PaginatedList from "../components/PaginatedList";
 import ConfirmationModal from "../components/ConfirmationModal";
 import { useState } from "react";
@@ -13,6 +14,7 @@ export default function BoundaryRecords() {
   const drivers = useResource("drivers/");
   const units = useResource("jeepneys/");
   const action = useAction();
+  const [entry, setEntry] = useState(null);
   const [selected, setSelected] = useState(null);
   const [filters, setFilters] = useSearchParams();
   const status = filters.get("status");
@@ -26,8 +28,9 @@ export default function BoundaryRecords() {
     && (status !== "paid" || record.paid_at) && (status !== "unpaid" || !record.paid_at)
   );
   const totals = filtered.reduce((sum, record) => {
-    const key = record.paid_at ? "paid" : "unpaid";
-    sum[key] += Math.round(Number(record.amount) * 100);
+    const collected = Math.round(record.collected * 100);
+    sum.paid += collected;
+    sum.unpaid += Math.round(record.amount * 100) - collected;
     return sum;
   }, { paid: 0, unpaid: 0 });
 
@@ -45,16 +48,23 @@ export default function BoundaryRecords() {
     }, "Boundary record saved.");
   }
 
-  function pay(record) {
+  function pay({ record, body }) {
     setSelected(null);
     action.run(async () => {
-      await api("boundaries/" + record.id + "/pay/", { method: "POST" });
+      await api("boundaries/" + record.id + "/pay/", { method: "POST", body });
+      setEntry(null);
       records.reload();
     }, "Payment recorded.");
   }
 
   return (
     <PageLayout title="Boundary Records">
+      {records.data && (
+        <div className="collection-summary">
+          <div><span>Remaining boundary</span><strong>{pesos(totals.unpaid / 100)}</strong></div>
+          <div><span>Collected</span><strong>{pesos(totals.paid / 100)}</strong></div>
+        </div>
+      )}
       <div className="toolbar">
         <Field label="Boundary date">
           <input type="date" value={day} onChange={(event) => setDay(event.target.value)} />
@@ -81,6 +91,20 @@ export default function BoundaryRecords() {
       {(drivers.data?.length === 0 || units.data?.length === 0) && (
         <p className="page-note">Register a driver and a jeepney to add a boundary.</p>
       )}
+      {entry && <form key={entry.token} className="storyboard-form management-form" onSubmit={event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const amount = (entry.correction ? "-" : "") + form.get("amount");
+        setSelected({ record: entry.record, body: { amount, token: entry.token, reason: form.get("reason") || "" } });
+      }}>
+        <h2>{entry.correction ? "Correct collection" : "Record payment"} &middot; Unit {entry.record.unit_no}</h2>
+        <Field label="Amount (PHP)"><input autoFocus type="number" step=".01" min=".01" required name="amount"
+          max={entry.correction ? entry.record.collected : (entry.record.amount - entry.record.collected).toFixed(2)}
+          defaultValue={entry.correction ? "" : (entry.record.amount - entry.record.collected).toFixed(2)} /></Field>
+        {entry.correction && <Field label="Reason for reducing the collection"><input name="reason" required maxLength={250} /></Field>}
+        <div className="form-actions"><button className="btn btn-navy" disabled={action.busy}>Review</button>
+          <button className="btn btn-gray" type="button" onClick={() => setEntry(null)}>Cancel</button></div>
+      </form>}
       {adding && (
         <form className="storyboard-form management-form" onSubmit={save}>
           <h3>Add Boundary</h3>
@@ -99,29 +123,30 @@ export default function BoundaryRecords() {
       <PaginatedList key={JSON.stringify([day, unit, status])} items={filtered || []} label="Boundary records">{record => (
         <article className="record-card management-record" key={record.id}>
           <div>
-            <strong>Unit {record.unit_no} · {record.driver_name}</strong>
-            <small>{record.date} · {pesos(record.amount)}</small>
+            <strong>Unit {record.unit_no} Â· {record.driver_name}</strong>
+            <small>{record.date} Â· {pesos(record.amount)}</small>
+            <small>Collected {pesos(record.collected)} &middot; Remaining {pesos(record.amount - record.collected)}</small>
+            {record.payments.length > 0 && <details><summary>Payment history</summary>
+              {record.payments.map(payment => <p key={payment.id}>{pesos(payment.amount)} &middot; {new Date(payment.recorded_at).toLocaleString("en-PH", {timeZone:"Asia/Manila"})} {payment.reason}</p>)}
+            </details>}
           </div>
           <div className="record-actions">
             <span className={"status-label " + (record.paid_at ? "status-paid" : "status-unpaid")}>
-              {record.paid_at ? "Paid" : "Unpaid"}
+              {record.paid_at ? "Paid" : Number(record.collected) ? "Partially paid" : "Unpaid"}
             </span>
-            {!record.paid_at && (
-              <button className="btn btn-navy" onClick={() => setSelected(record)} disabled={action.busy}>Record payment</button>
-            )}
+            {!record.paid_at && <button className="btn btn-navy" disabled={action.busy}
+              onClick={() => setEntry({ record, token: crypto.randomUUID() })}>Record payment</button>}
+            {Number(record.collected) > 0 && <RecordActions label={`boundary for ${record.unit_no}`}>
+              {Number(record.collected) > 0 && <button className="btn btn-gray" disabled={action.busy}
+                onClick={() => setEntry({ record, correction: true, token: crypto.randomUUID() })}>Correct collection</button>}
+            </RecordActions>}
           </div>
         </article>
       )}</PaginatedList>
-      {records.data && (
-        <div className="payment-totals">
-          <p>Total collected {pesos(totals.paid / 100)}</p>
-          <p>Total unpaid {pesos(totals.unpaid / 100)}</p>
-        </div>
-      )}
       {selected && (
-        <ConfirmationModal title={"Record boundary payment?"} confirmLabel="Record payment"
+        <ConfirmationModal title={entry?.correction ? "Reduce this collection?" : "Record payment?"} confirmLabel="Confirm"
           onCancel={() => setSelected(null)} onConfirm={() => pay(selected)}>
-          Mark {pesos(selected.amount)} for unit {selected.unit_no} as paid.
+          Apply {pesos(selected.body.amount)} to unit {selected.record.unit_no}.
         </ConfirmationModal>
       )}
     </PageLayout>

@@ -51,10 +51,7 @@ export default function JeepneyRoutes() {
   }
 
   return (
-    <PageLayout title="Jeepney Routes">
-      <div className="toolbar toolbar-end">
-        <button className="btn btn-navy" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>
-      </div>
+    <PageLayout title="Jeepney Routes" primaryAction={<button className="btn btn-navy" disabled={action.busy} onClick={() => setEditing({})}>+ Add Route</button>}>
       <RecordsFeedback action={action} resources={[routes, units]} />
       {editing && (
         <RouteForm key={editing.id || "new"} route={editing} routes={routes.data} busy={action.busy}

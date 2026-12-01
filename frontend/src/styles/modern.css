@@ -589,3 +589,25 @@
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar { transition: none; }
 }
+
+.page-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+.shift-panel { padding: clamp(18px, 3vw, 30px); margin-bottom: 22px; }
+.shift-panel .section-header { margin: 0 0 12px; }
+.shift-unit { display: block; font-size: clamp(1.35rem, 3vw, 2rem); }
+.shift-panel p { color: var(--muted); margin-block: 6px; }
+.shift-panel .form-actions { margin-top: 18px; }
+.payment-totals { margin: 0 0 18px; font-variant-numeric: tabular-nums; }
+.management-record details { margin-top: 8px; font-size: .84rem; color: var(--muted); }
+.management-record summary { cursor: pointer; }
+.driver-metrics + .section-header { margin-top: 24px; }
+@media (max-width: 760px) {
+  .gps-workspace { display: flex; flex-direction: column; }
+  .gps-map-panel { order: -1; }
+  .page-heading { align-items: flex-start; }
+}
+
+.collection-summary { display: flex; flex-wrap: wrap; gap: 16px clamp(24px, 5vw, 64px); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 20px; padding: 16px 20px; }
+.collection-summary span { display: block; margin-bottom: 4px; font-size: .82rem; color: var(--muted); }
+.collection-summary strong { font-size: clamp(1.25rem, 2.6vw, 1.9rem); font-variant-numeric: tabular-nums; }
+.collection-summary div + div strong { font-size: clamp(1.1rem, 2vw, 1.5rem); }
+.operations-grid + section { margin-block: 24px; }

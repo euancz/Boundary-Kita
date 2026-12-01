@@ -8,6 +8,7 @@ import {
   CircleMarker, Polyline, Tooltip,
   useMap,
 } from "react-leaflet";
+import { useSearchParams } from "react-router-dom";
 import L from "leaflet";
 import RouteFrame from "../components/RouteFrame";
 import { directedRoute } from "../components/routeDirections";
@@ -67,7 +68,8 @@ export default function LiveTracking({ driverView = false }) {
   const routes = useResource(driverView ? null : "routes/");
   const catalog = useResource(driverView ? "driver/map/" : null);
   const options = driverView ? catalog.data?.units : units.data;
-  const [chosen, setChosen] = useState("");
+  const [params] = useSearchParams();
+  const [chosen, setChosen] = useState(params.get("unit") || "");
   const unitId = chosen || (driverView ? String((options?.find(unit => unit.trackable) || options?.[0])?.id ?? "") : "");
   const selected = options?.find(unit => String(unit.id) === unitId);
   const preview = driverView && !selected?.trackable;
@@ -138,7 +140,7 @@ function TrackingPanel({ unitId, units, routes, preview, endpoint }) {
               Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
             throw new Error("Invalid GPS coordinates received.");
           }
-          setLocation({ ...data, latitude, longitude, returning: directionForReport(data, [latitude, longitude]) });
+          setLocation({ ...data, latitude, longitude, returning: data.leg ? data.leg === "return" : directionForReport(data, [latitude, longitude]) });
         }
         setError("");
       } catch (failure) {

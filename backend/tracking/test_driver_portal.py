@@ -9,7 +9,7 @@ from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 
-from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, GPSLog, Jeepney
+from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, GPSLog, Jeepney, Route
 
 
 @override_settings(SUPABASE_URL="")
@@ -106,6 +106,25 @@ class DriverPortalTests(TestCase):
         self.assertEqual(shift("start").status_code, 409)
         self.assertEqual(client.get(gps_url).status_code, 403)
         self.assertEqual(client.get("/api/driver/portal/").json()["units"][0]["id"], unit.pk)
+
+    def test_driver_shift_card_tracks_departure_from_each_terminal(self):
+        driver = Driver.objects.create(name="Driver", license="ABC", license_expiry="2030-01-01")
+        user = get_user_model().objects.create_user("driver")
+        DriverAccount.objects.create(user=user, driver=driver)
+        route = Route.objects.create(name="Xevera to Astro", distance=10, fare=20,
+            start_latitude=15.22, start_longitude=120.57, end_latitude=15.17, end_longitude=120.59)
+        unit = Jeepney.objects.create(unit_no="01", route=route)
+        BorrowRequest.objects.create(driver=driver, jeepney=unit, status="approved", started_at=timezone.now())
+        BoundaryRecord.objects.create(driver=driver, jeepney=unit, amount=500)
+        client = APIClient()
+        client.force_login(user)
+        for lat, lon, leg in [(15.22, 120.57, None), (15.21, 120.58, "outbound"),
+                              (15.17, 120.59, "outbound"), (15.18, 120.58, "return"), (15.22, 120.57, "return")]:
+            GPSLog.objects.create(jeepney=unit, latitude=lat, longitude=lon)
+            card = client.get("/api/driver/portal/").json()["active_shift"]
+            self.assertEqual(card["leg"], leg)
+            self.assertEqual(Decimal(card["boundary"]), 500)
+            self.assertEqual(client.get(f"/api/driver/location/?jeepney_id={unit.pk}").json()["leg"], leg)
 
     def test_existing_profile_requires_operator_invitation(self):
         existing = Driver.objects.create(name="Existing", license="ABCD", license_expiry="2030-01-01")

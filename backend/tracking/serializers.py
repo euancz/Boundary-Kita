@@ -8,7 +8,7 @@ from django.db import transaction
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
-from .models import BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
+from .models import BoundaryPayment, BoundaryRecord, BorrowRequest, Driver, Jeepney, Route
 from . import driver_storage
 
 
@@ -200,13 +200,26 @@ class RegisteredFleetSerializer(serializers.ModelSerializer):
         return driver
 
 
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BoundaryPayment
+        fields = ["id", "amount", "reason", "recorded_at"]
+
+
+class PaymentInput(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2)
+    token = serializers.UUIDField()
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=250)
+
+
 class BoundaryRecordSerializer(RegisteredFleetSerializer):
+    payments = PaymentSerializer(many=True, read_only=True)
     paid = serializers.BooleanField(write_only=True, default=False)
 
     class Meta:
         model = BoundaryRecord
-        fields = ["id", "jeepney", "unit_no", "driver", "driver_name", "date", "amount", "paid", "paid_at"]
-        read_only_fields = ["paid_at"]
+        fields = ["id", "jeepney", "unit_no", "driver", "driver_name", "date", "amount", "paid", "paid_at", "collected", "payments"]
+        read_only_fields = ["paid_at", "collected"]
         extra_kwargs = {"amount": {"min_value": Decimal("0.01")}}
 
 

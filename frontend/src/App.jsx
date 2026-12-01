@@ -12,6 +12,7 @@ import DriverProfiles from "./pages/DriverProfiles";
 import AddDriver from "./pages/AddDriver";
 import JeepneyUnits from "./pages/JeepneyUnits";
 import JeepneyRoutes from "./pages/JeepneyRoutes";
+import DailyCloseout from "./pages/DailyCloseout";
 import BoundaryRecords from "./pages/BoundaryRecords";
 import LiveTracking from "./pages/LiveTracking";
 import BorrowRequests from "./pages/BorrowRequests";
@@ -81,6 +82,7 @@ function App() {
           <Route path="/drivers/:id/edit" element={<AddDriver key="edit" />} />
           <Route path="/jeepneys" element={<JeepneyUnits />} />
           <Route path="/jeepney-routes" element={<JeepneyRoutes />} />
+          <Route path="/closeout" element={<DailyCloseout />} />
           <Route path="/boundaries" element={<BoundaryRecords />} />
           <Route path="/tracking" element={<LiveTracking />} />
           <Route path="/requests" element={<BorrowRequests />} />

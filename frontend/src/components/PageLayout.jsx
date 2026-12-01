@@ -10,6 +10,7 @@ import {
   BusFront,
   Route,
   Wallet,
+  ClipboardCheck,
   ClipboardList,
   MapPinned,
   LogOut,
@@ -22,6 +23,7 @@ const navigation = [
   { label: "Driver Profiles", path: "/drivers", icon: Users },
   { label: "Jeepney Units", path: "/jeepneys", icon: BusFront },
   { label: "Jeepney Routes", path: "/jeepney-routes", icon: Route },
+  { label: "Daily closeout", path: "/closeout", icon: ClipboardCheck },
   { label: "Boundary Records", path: "/boundaries", icon: Wallet },
   { label: "Borrow Requests", path: "/requests", icon: ClipboardList },
   { label: "Live GPS Map", path: "/tracking", icon: MapPinned },
@@ -34,7 +36,7 @@ const driverNavigation = [
   { label: "Live GPS Map", path: "/driver/map", icon: MapPinned },
 ];
 
-export default function PageLayout({ title, description, children }) {
+export default function PageLayout({ title, description, primaryAction, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { username, signOut, role } = useOutletContext();
   const action = useAction();
@@ -100,7 +102,7 @@ export default function PageLayout({ title, description, children }) {
           </button>
 
           <div className="topbar-title">
-            <h1>{title}</h1>
+            <div className="page-heading"><h1>{title}</h1>{primaryAction}</div>
             {description && <p>{description}</p>}
           </div>
 

@@ -1,3 +1,4 @@
+import { directedRoute } from "../components/routeDirections";
 import ConfirmationModal from "../components/ConfirmationModal";
 import PaginatedList from "../components/PaginatedList";
 import { useState } from "react";
@@ -17,6 +18,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
   const action = useAction();
   const [selected, setSelected] = useState(null);
   const data = portal.data;
+  const current = data?.active_shift;
   const [shift, setShift] = useState(null);
 
   function updateShift() {
@@ -53,6 +55,15 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
   return <PageLayout title={title}>
       <RecordsFeedback resources={[portal]} action={action} />
       {data && <>
+        {view === "dashboard" && current && <section className="operations-panel shift-panel">
+          <div className="section-header"><h2>Current shift</h2><span className="status-label status-neutral">{current.shift_state}</span></div>
+          <strong className="shift-unit">Unit {current.unit_no}</strong>
+          <p>{current.route ? directedRoute({ name: current.route }, current.leg === "return").name : "No assigned route"}
+            {current.route && !current.leg && " (direction unconfirmed)"}</p>
+          <p>Daily boundary <strong>{pesos(current.boundary)}</strong></p>
+          <div className="form-actions"><Link className="btn btn-navy" to={`/driver/map?unit=${current.jeepney}`}>Open map</Link>
+            <button className="btn btn-gray" disabled={action.busy} onClick={() => setShift({ request: current, operation: "return" })}>Return jeepney</button></div>
+        </section>}
         {view === "dashboard" && <section aria-label="Driver overview">
           <div className="section-header"><h2>Daily summary</h2><Link className="panel-link" to="/driver/map">Open GPS map →</Link></div>
           <div className="driver-metrics">
@@ -66,7 +77,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
           <p className="driver-balance">{pesos(data.balance)}</p>
           {data.unpaid.length === 0 ? <p className="page-note">No unpaid boundary records.</p> :
             <PaginatedList items={data.unpaid} label="Unpaid boundaries">{record => <div className="driver-line" key={record.id}>
-              <span>Unit {record.jeepney__unit_no} · {record.date}</span><strong>{pesos(record.amount)}</strong>
+              <span>Unit {record.jeepney__unit_no} · {record.date}</span><strong>{pesos(record.amount - record.collected)}</strong>
             </div>}</PaginatedList>}
         </section>}
         {view === "balance" && <section className="operations-panel driver-section">
@@ -74,7 +85,8 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
           {!data.payments.length && <p className="page-note">No payments recorded yet.</p>}
           <PaginatedList items={data.payments} label="Payment history">{record => <div className="driver-line" key={record.id}>
             <div><strong>Unit {record.jeepney__unit_no}</strong><p>Booking date {record.date}</p>
-              <p>Paid {new Date(record.paid_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}</p></div>
+              {record.reason && <p>{record.reason}</p>}
+              <p>{Number(record.amount) < 0 ? "Correction" : "Payment"} {new Date(record.paid_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}</p></div>
             <strong>{pesos(record.amount)}</strong>
           </div>}</PaginatedList>
         </section>}
@@ -105,7 +117,7 @@ export default function DriverPortal({ onRegister, view = "dashboard" }) {
             <span className="status-label status-neutral unit-status">{request.shift_state}</span>
             {request.shift_state === "reserved" && request.date === todayInManila() &&
               <button className="btn btn-navy" disabled={action.busy} onClick={() => setShift({ request, operation: "start" })}>Check out</button>}
-            {["on road", "overdue"].includes(request.shift_state) &&
+            {(view !== "dashboard" || current?.id !== request.id) && ["on road", "overdue"].includes(request.shift_state) &&
               <button className="btn btn-gray" disabled={action.busy} onClick={() => setShift({ request, operation: "return" })}>Return jeepney</button>}
           </div>}</PaginatedList>
         </section>}

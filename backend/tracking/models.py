@@ -1,5 +1,6 @@
 
 from datetime import timedelta
+from math import cos, hypot, radians
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.conf import settings
@@ -101,12 +102,25 @@ class BoundaryRecord(models.Model):
     driver = models.ForeignKey(Driver, on_delete=models.PROTECT)
     date = models.DateField(default=timezone.localdate)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
+    collected = models.DecimalField(max_digits=10, decimal_places=2, db_default=0, default=0)
     paid_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["jeepney", "date"], name="one_boundary_per_unit_day")
         ]
+
+
+class BoundaryPayment(models.Model):
+    record = models.ForeignKey(BoundaryRecord, related_name="payments", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    recorded_at = models.DateTimeField(default=timezone.now)
+    operator = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    reason = models.CharField(max_length=250, blank=True)
+    token = models.UUIDField(null=True, unique=True)
+
+    class Meta:
+        ordering = ["-recorded_at", "-id"]
 
 
 class BorrowRequest(models.Model):
@@ -141,6 +155,24 @@ class BorrowRequest(models.Model):
         if self.started_at:
             return "overdue" if past else "on road"
         return "missed" if past else "reserved"
+
+    def route_leg(self):
+        route = self.jeepney.route
+        if not route or route.start_latitude is None or not self.started_at:
+            return None
+        stops = [(float(route.start_latitude), float(route.start_longitude)),
+                 (float(route.end_latitude), float(route.end_longitude))]
+        # Look back from the latest fix for the last terminal the vehicle left.
+        away = False
+        fixes = self.jeepney.gps_logs.filter(recorded_at__gte=self.started_at).order_by("-recorded_at", "-id")
+        for lat, lon in fixes.values_list("latitude", "longitude").iterator():
+            lat, lon = float(lat), float(lon)
+            distances = [111195 * hypot(lat - y, (lon - x) * cos(radians(y))) for y, x in stops]
+            if min(distances) >= 150:
+                away = True
+            elif away and min(distances) <= 75:
+                return "outbound" if distances[0] <= distances[1] else "return"
+        return None
 
     @classmethod
     def stale_shifts(cls):
