@@ -586,8 +586,6 @@
   .gps-leaflet-map { height: 365px; }
   .driver-search { width: 100%; }
   .toolbar .form-field { flex: 1 1 135px; width: auto; }
-  .toolbar > .btn-navy:last-child { margin-inline-start: 0; }
-  .toolbar-end > .btn-navy:last-child { margin-inline-start: auto; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .photo-upload .form-field { width: 100%; }
 }

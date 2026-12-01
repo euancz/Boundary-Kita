@@ -57,7 +57,7 @@ export default function BorrowRequests() {
             {Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </Field>
-        <button className="btn btn-gray" onClick={() => setAdding(true)}
+        <button className="btn btn-navy" onClick={() => setAdding(true)}
           disabled={action.busy || !drivers.data?.length || !units.data?.length}>+ New Request</button>
       </div>
       <RecordsFeedback resources={[requests, drivers, units]} />
