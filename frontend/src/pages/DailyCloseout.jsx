@@ -13,9 +13,33 @@ export default function DailyCloseout() {
   const due = rows?.reduce((sum, row) => sum + Math.round(row.due * 100), 0) / 100;
   const paid = rows?.reduce((sum, row) => sum + Math.round(row.collected * 100), 0) / 100;
 
+  function exportCsv() {
+    const lines = [["Unit", "Driver", "Booking date", "Shift status", "Returned (Manila)", "Due (PHP)", "Collected (PHP)", "Remaining (PHP)"]];
+    for (const row of rows) {
+      lines.push([row.unit, row.driver, row.booking, row.state,
+        row.returned ? new Date(row.returned).toLocaleString("en-PH", { timeZone: "Asia/Manila" }) : "",
+        Number(row.due).toFixed(2), Number(row.collected).toFixed(2), (row.due - row.collected).toFixed(2)]);
+    }
+    lines.push(["Total", "", "", "", "", due.toFixed(2), paid.toFixed(2), (due - paid).toFixed(2)]);
+    function csvCell(value) {
+      const text = String(value);
+      const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    }
+    const csv = lines.map(line => line.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `closeout-${day}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return <PageLayout title="Daily closeout">
     <div className="toolbar"><Field label="Closeout date"><input type="date" value={day} max={todayInManila()}
-      onChange={event => { if (event.target.value) setDay(event.target.value); }} /></Field></div>
+      onChange={event => { if (event.target.value) setDay(event.target.value); }} /></Field>
+      <button className="btn btn-gray" onClick={exportCsv} disabled={!rows || !!result.error}>Export CSV</button>
+    </div>
     <RecordsFeedback resources={[result]} />
     {!rows && result.data && !result.error && <p role="status">Loading closeout...</p>}
     {rows && <>

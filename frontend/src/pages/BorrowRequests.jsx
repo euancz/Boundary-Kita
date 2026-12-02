@@ -2,7 +2,7 @@ import ConfirmationModal from "../components/ConfirmationModal";
 import PaginatedList from "../components/PaginatedList";
 import RecordActions from "../components/RecordActions";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
 import { DriverSelect, Field, JeepneySelect } from "../components/FleetOptions";
@@ -86,6 +86,7 @@ export default function BorrowRequests() {
             <strong>{request.driver_name}</strong>
             <small>Unit {request.unit_no} · {request.date}</small>
             <small>{request.reason}</small>
+            {request.stale_gps && <Link className="panel-link" to={`/tracking?unit=${request.jeepney}`}>View last known position</Link>}
           </div>
           <div className="record-actions">
             <span className={"status-label " + statusClasses[request.status]}>{statusLabels[request.shift_state]}</span>

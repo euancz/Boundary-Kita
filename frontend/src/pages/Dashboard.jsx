@@ -72,12 +72,18 @@ export default function Dashboard() {
             </span>
             <ArrowRight size={16} className="shortcut-arrow" aria-hidden="true" />
           </Link>
-          <Link className="queue-row" to="/requests?status=stale">
+          {overview.data?.stale_units?.length ? overview.data.stale_units.map(unit =>
+            <Link key={unit.jeepney_id} className="queue-row" to={`/tracking?unit=${unit.jeepney_id}`}>
+              <span className="shortcut-icon"><MapPinned size={18} aria-hidden="true" /></span>
+              <span className="shortcut-label"><strong>Stale GPS &middot; {unit.unit_no}</strong>
+                <small>View last known position</small></span>
+              <ArrowRight size={16} className="shortcut-arrow" aria-hidden="true" />
+            </Link>) : <Link className="queue-row" to="/requests?status=stale">
             <span className="shortcut-icon"><MapPinned size={18} aria-hidden="true" /></span>
             <span className="shortcut-label"><strong>Stale GPS</strong>
               <small>{overview.data ? `${overview.data.stale_shifts} active shifts without a report in 10 minutes` : "View active shifts"}</small>
             </span><ArrowRight size={16} className="shortcut-arrow" aria-hidden="true" />
-          </Link>
+          </Link>}
         </section>
 
         <section className="operations-panel tracking-panel" aria-labelledby="gps-heading">

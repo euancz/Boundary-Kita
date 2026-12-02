@@ -146,7 +146,10 @@ export default function BoundaryRecords() {
       {selected && (
         <ConfirmationModal title={entry?.correction ? "Reduce this collection?" : "Record payment?"} confirmLabel="Confirm"
           onCancel={() => setSelected(null)} onConfirm={() => pay(selected)}>
-          Apply {pesos(selected.body.amount)} to unit {selected.record.unit_no}.
+          Unit {selected.record.unit_no} &middot; {pesos(selected.record.amount - selected.record.collected)} outstanding
+          {entry?.correction ? " plus " : " minus "}{pesos(Math.abs(selected.body.amount))} {entry?.correction ? "correction" : "payment"}
+          {" = "}<strong>{pesos((Math.round(selected.record.amount * 100) - Math.round(selected.record.collected * 100)
+            - Math.round(Number(selected.body.amount) * 100)) / 100)} remaining</strong>.
         </ConfirmationModal>
       )}
     </PageLayout>

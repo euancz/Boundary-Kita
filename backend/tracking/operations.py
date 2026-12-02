@@ -76,12 +76,16 @@ def dashboard(request):
     unpaid = BoundaryRecord.objects.filter(date=today, paid_at__isnull=True).aggregate(
         count=Count("id"), total=Sum(F("amount") - F("collected")),
     )
+    stale_units = list(BorrowRequest.stale_shifts().order_by("jeepney__unit_no").values(
+        "jeepney_id", unit_no=F("jeepney__unit_no"),
+    ))
     return JsonResponse({
         "jeepneys": Jeepney.objects.filter(archived=False).count(),
         "drivers": Driver.objects.filter(archived=False).count(),
         "pending": BorrowRequest.objects.filter(status=BorrowRequest.Status.PENDING).count(),
         "boundary_today": str(total or 0),
-        "stale_shifts": BorrowRequest.stale_shifts().count(),
+        "stale_shifts": len(stale_units),
+        "stale_units": stale_units,
         "unpaid_today": {"count": unpaid["count"], "amount": str(unpaid["total"] or 0)},
     })
 

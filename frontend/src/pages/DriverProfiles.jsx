@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 import PageLayout from "../components/PageLayout";
 import RecordsFeedback from "../components/RecordsFeedback";
-import { api } from "../api";
+import { api, todayInManila } from "../api";
 import { useAction, useResource } from "../hooks";
 
 function DriverAvatar({ driver }) {
@@ -20,7 +20,7 @@ function DriverAvatar({ driver }) {
   </div>;
 }
 
-function DriverSummary({ driver }) {
+function DriverSummary({ driver, days }) {
   const missing = [
     !driver.license_photo_url && "license photo",
     !driver.national_id_photo_url && "national ID photo",
@@ -29,6 +29,8 @@ function DriverSummary({ driver }) {
   return <div className="driver-summary">
     <strong>{driver.name}</strong>
     <small>{driver.unit_no ? `Assigned to unit ${driver.unit_no}` : "No assigned jeepney"}</small>
+    {days <= 30 && <small className="status-label status-unpaid">{days < 0 ? "License expired" :
+      days === 0 ? "License expires today" : `License expires in ${days} day${days === 1 ? "" : "s"}`}</small>}
     {missing.length > 0 && <span className="status-label status-unpaid">Missing {missing.join(" and ")}</span>}
     <details>
       <summary><ChevronRight size={16} aria-hidden="true" />Driver details</summary>
@@ -48,11 +50,17 @@ function DriverSummary({ driver }) {
 
 export default function DriverProfiles() {
   const [search, setSearch] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const today = Date.parse(todayInManila());
   const drivers = useResource("drivers/");
   const action = useAction();
   const [selected, setSelected] = useState(null);
   const query = search.trim().toLowerCase();
+  function daysLeft(driver) {
+    return (Date.parse(driver.license_expiry) - today) / 86400000;
+  }
   const filtered = (drivers.data || []).filter((driver) =>
+    (!expiry || (expiry === "expired" ? daysLeft(driver) < 0 : daysLeft(driver) >= 0 && daysLeft(driver) <= 30)) &&
     [driver.name, driver.license, driver.unit_no].some((value) => value?.toLowerCase().includes(query))
   );
 
@@ -77,14 +85,20 @@ export default function DriverProfiles() {
               .map(value => <option key={value} value={value} />)}
           </datalist>
         </div>
+        <label className="form-field">License expiry
+          <select value={expiry} onChange={event => setExpiry(event.target.value)}>
+            <option value="">All licenses</option><option value="soon">Expiring within 30 days</option>
+            <option value="expired">Expired</option>
+          </select>
+        </label>
         <Link to="/drivers/add" className="btn btn-navy">+ Add Driver</Link>
       </div>
       <RecordsFeedback resources={[drivers]} />
-      {drivers.data && filtered.length === 0 && <p className="empty-state">{query ? "No matching drivers." : "No drivers registered."}</p>}
-      <PaginatedList key={query} items={filtered || []} label="Drivers">{driver => (
+      {drivers.data && filtered.length === 0 && <p className="empty-state">{query || expiry ? "No matching drivers." : "No drivers registered."}</p>}
+      <PaginatedList key={JSON.stringify([query, expiry])} items={filtered || []} label="Drivers">{driver => (
         <article className="record-card management-record" key={driver.id}>
           <DriverAvatar key={driver.photo_url || "no-photo"} driver={driver} />
-          <DriverSummary driver={driver} />
+          <DriverSummary driver={driver} days={daysLeft(driver)} />
           <div className="record-actions">
             <RecordActions label={driver.name}>
               <Link className="btn btn-gray" to={"/drivers/" + driver.id + "/edit"}>Edit</Link>
