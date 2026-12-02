@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -27,7 +28,7 @@ environ.Env.read_env(BASE_DIR / ".env")
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or "django-insecure-boundary-kita-local-development"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1" and not os.environ.get("VERCEL")
 if not DEBUG and (not SECRET_KEY or SECRET_KEY.startswith("django-insecure-")):
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY for deployment.")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
@@ -61,6 +62,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'tracking.middleware.PrivateApiMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -88,22 +90,21 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.environ.get("BOUNDARY_SQLITE_PATH") or BASE_DIR / "db.sqlite3",
+if not os.environ.get("DATABASE_URL"):
+    raise ImproperlyConfigured("Set DATABASE_URL to the Supabase PostgreSQL connection URI.")
+database = environ.Env.db_url_config(os.environ["DATABASE_URL"])
+if database.get("ENGINE") != "django.db.backends.postgresql":
+    raise ImproperlyConfigured("DATABASE_URL must be a PostgreSQL connection URI.")
+options = database.setdefault("OPTIONS", {})
+options.setdefault("sslmode", "require")
+if options["sslmode"] not in {"require", "verify-ca", "verify-full"}:
+    raise ImproperlyConfigured("DATABASE_URL must require TLS.")
+DATABASES = {"default": database}
+if sys.argv[1:2] == ["setup_supabase"] and "--import-sqlite" in sys.argv:
+    DATABASES["sqlite_source"] = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": os.environ.get("BOUNDARY_SQLITE_PATH") or BASE_DIR / "db.sqlite3",
     }
-}
-if os.environ.get("DATABASE_URL"):
-    database = environ.Env.db_url_config(os.environ["DATABASE_URL"])
-    if database.get("ENGINE") != "django.db.backends.postgresql":
-        raise ImproperlyConfigured("DATABASE_URL must be a PostgreSQL connection URI.")
-    options = database.setdefault("OPTIONS", {})
-    options.setdefault("sslmode", "require")
-    if options["sslmode"] not in {"require", "verify-ca", "verify-full"}:
-        raise ImproperlyConfigured("DATABASE_URL must require TLS.")
-    DATABASES["sqlite_source"] = DATABASES["default"]
-    DATABASES["default"] = database
 
 
 # Password validation

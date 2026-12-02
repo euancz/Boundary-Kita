@@ -15,6 +15,31 @@ from .models import BoundaryRecord, BorrowRequest, Driver, DriverAccount, GPSLog
 
 @override_settings(SUPABASE_URL="")
 class DriverPortalTests(TestCase):
+    def test_self_service_profiles_are_scoped_to_the_signed_in_account(self):
+        client = APIClient()
+        for path in ["driver/profile/", "operator/profile/", "driver/profile/images/license_photo/",
+                     "driver/map/", "driver/portal/", "dashboard/", "tracking/latest/"]:
+            self.assertEqual(client.get("/api/" + path).status_code, 401, path)
+        self.assertEqual(client.post("/api/driver/register/", self.registration(), format="multipart").status_code, 201)
+        driver = DriverAccount.objects.get().driver
+        url = "/api/driver/profile/"
+        unit = Jeepney.objects.create(unit_no="02", plate_no="ABC")
+        changed = client.patch(url, {"contact": "12345", "jeepney": unit.pk}, format="json")
+        self.assertEqual(changed.status_code, 200)
+        driver.refresh_from_db()
+        self.assertEqual(driver.contact, "12345")
+        self.assertIsNone(driver.jeepney_id)
+        self.assertEqual(client.get(changed.json()["license_photo_url"]).status_code, 200)
+        self.assertEqual(client.get("/api/operator/profile/").status_code, 403)
+        operator = get_user_model().objects.create_user("operator")
+        client.force_login(operator)
+        self.assertEqual(client.get(url).status_code, 403)
+        response = client.patch("/api/operator/profile/", {"first_name": "Alex", "is_superuser": True}, format="json")
+        self.assertEqual(response.status_code, 200)
+        operator.refresh_from_db()
+        self.assertEqual(operator.first_name, "Alex")
+        self.assertFalse(operator.is_superuser)
+
     def registration(self):
         def photo():
             data = BytesIO()

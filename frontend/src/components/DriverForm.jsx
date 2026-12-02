@@ -15,7 +15,7 @@ const documents = [
   { name: "national_id_photo", label: "National ID photo" },
 ];
 
-export default function DriverForm({ driver, units, onRegister }) {
+export default function DriverForm({ driver, units, onRegister, ownProfile = false }) {
   const navigate = useNavigate();
   const [preview, setPreview] = useState("");
   const action = useAction();
@@ -39,10 +39,11 @@ export default function DriverForm({ driver, units, onRegister }) {
         onRegister(session);
         return;
       }
-      await api(driver ? "drivers/" + driver.id + "/" : "drivers/", {
+      if (ownProfile) await prepareDriverUploads(body);
+      await api(ownProfile ? "driver/profile/" : driver ? "drivers/" + driver.id + "/" : "drivers/", {
         method: driver ? "PATCH" : "POST", body,
       });
-      navigate("/drivers");
+      navigate(ownProfile ? "/driver" : "/drivers");
     }, onRegister ? "Driver account created." : "Driver profile saved.");
   }
 
@@ -105,15 +106,15 @@ export default function DriverForm({ driver, units, onRegister }) {
           })}
         </div>
       </section>
-      {!onRegister && <section className="form-section" aria-labelledby="driver-assignment-heading">
+      {!onRegister && !ownProfile && <section className="form-section" aria-labelledby="driver-assignment-heading">
         <h2 id="driver-assignment-heading">Jeepney assignment</h2>
         <JeepneySelect units={units} defaultValue={driver?.jeepney} currentUnit={driver && {
           id: driver.jeepney, unit_no: driver.unit_no,
         }} />
       </section>}
       <div className="form-actions">
-        <button className="btn btn-navy" disabled={action.busy}>{onRegister ? "Create driver account" : "Save driver"}</button>
-        <Link className="btn btn-gray" to={onRegister ? "/" : "/drivers"}>Cancel</Link>
+        <button className="btn btn-navy" disabled={action.busy}>{onRegister ? "Create driver account" : ownProfile ? "Save profile" : "Save driver"}</button>
+        <Link className="btn btn-gray" to={onRegister ? "/" : ownProfile ? "/driver" : "/drivers"}>Cancel</Link>
       </div>
     </form>
   );

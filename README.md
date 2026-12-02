@@ -30,7 +30,7 @@ Open [Boundary-Kita](http://127.0.0.1:5173) once Vite shows its local URL. Port 
 
 Sign in with a Django account. To create one, run `python manage.py createsuperuser` from `backend` in a separate terminal. The Django admin is at [127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/).
 
-The migration preserves existing jeepneys, GPS reports, and users in `backend/db.sqlite3`. If you want a separate SQLite database, set the `BOUNDARY_SQLITE_PATH` environment variable to its absolute path before running Django's migration and server commands.
+Set `DATABASE_URL` in `backend/.env` to your Supabase PostgreSQL session pooler URI before starting Django. The application requires PostgreSQL. A legacy SQLite file is read only when explicitly running the one-time import into an empty installation.
 
 ## Operator workflows
 

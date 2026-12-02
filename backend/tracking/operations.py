@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from datetime import datetime, time, timedelta
 
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q, Exists, OuterRef, Sum
 from django.db.models.deletion import ProtectedError
@@ -12,9 +13,9 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, serializers, viewsets
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from .driver_portal import OperatorOnly, is_driver
 from rest_framework.response import Response
@@ -96,6 +97,24 @@ class OperatorViewSet(viewsets.GenericViewSet):
     permission_classes = [OperatorOnly]
 
 
+class OperatorProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ["username", "first_name", "last_name", "email"]
+        read_only_fields = ["username"]
+
+
+@never_cache
+@api_view(["GET", "PATCH"])
+@permission_classes([OperatorOnly])
+def operator_profile(request):
+    if request.method == "PATCH":
+        serializer = OperatorProfileSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+    return Response(OperatorProfileSerializer(request.user).data)
+
+
 class FleetViewSet(
     mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin, mixins.DestroyModelMixin, OperatorViewSet,
@@ -130,15 +149,42 @@ class DriverViewSet(FleetViewSet):
         return self.image_response("national_id_photo")
 
     def image_response(self, field):
-        driver = self.get_object()
-        content_type = getattr(driver, f"{field}_type")
-        if not content_type:
-            raise Http404
-        path = getattr(driver, f"{field}_path")
-        content = driver_storage.read_image(path) if path else getattr(driver, field)
-        response = HttpResponse(content, content_type=content_type)
-        response["Cache-Control"] = "private, no-store"
-        return response
+        return driver_image_response(self.get_object(), field)
+
+
+def driver_image_response(driver, field):
+    if field not in DriverSerializer.image_limits:
+        raise Http404
+    content_type = getattr(driver, f"{field}_type")
+    if not content_type:
+        raise Http404
+    path = getattr(driver, f"{field}_path")
+    content = driver_storage.read_image(path) if path else getattr(driver, field)
+    response = HttpResponse(content, content_type=content_type)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@never_cache
+@api_view(["GET", "PATCH"])
+def own_driver_profile(request, field=None):
+    if not is_driver(request.user) or request.user.driveraccount.driver.archived:
+        return Response({"detail": "Active driver account required."}, status=403)
+    driver = request.user.driveraccount.driver
+    if field is not None:
+        if request.method != "GET":
+            return Response(status=405)
+        return driver_image_response(driver, field)
+    if request.method == "PATCH":
+        allowed = {"name", "address", "contact", "license", "license_expiry", *DriverSerializer.image_limits}
+        serializer = DriverSerializer(driver, data={k: request.data[k] for k in allowed if k in request.data}, partial=True)
+        serializer.is_valid(raise_exception=True)
+        driver = serializer.save()
+    data = DriverSerializer(driver).data
+    for image in DriverSerializer.image_limits:
+        if data[f"{image}_url"]:
+            data[f"{image}_url"] = f"/api/driver/profile/images/{image}/"
+    return Response(data)
 
 
 class RouteViewSet(

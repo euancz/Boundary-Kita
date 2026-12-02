@@ -108,10 +108,11 @@ export default function PageLayout({ title, description, primaryAction, children
 
           <div className="topbar-tools">
             <ThemeToggle />
-            <div className="topbar-account" title={`Signed in as ${username}`}>
+            <NavLink className="topbar-account" to={role === "driver" ? "/driver/profile" : "/profile"}
+              title="Edit my profile" aria-label={`Edit profile for ${username}`}>
             <span className="topbar-avatar" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
             <span className="topbar-username">{username}</span>
-            </div>
+            </NavLink>
           </div>
         </header>
 

@@ -29,7 +29,7 @@ class OperationsTests(TestCase):
     def test_session_login_requires_csrf_and_protects_operator_data(self):
         client = Client(enforce_csrf_checks=True)
         credentials = {"username": "operator", "password": "test-operator-password"}
-        self.assertEqual(client.get("/api/drivers/").status_code, 403)
+        self.assertEqual(client.get("/api/drivers/").status_code, 401)
         self.assertEqual(client.post("/api/session/login/", credentials, content_type="application/json").status_code, 403)
         client.get("/api/session/")
         token = client.cookies["csrftoken"].value
@@ -88,7 +88,7 @@ class OperationsTests(TestCase):
         license_url = driver["license_photo_url"]
         id_url = driver["national_id_photo_url"]
         for url in (license_url, id_url):
-            self.assertEqual(Client().get(url).status_code, 403)
+            self.assertEqual(Client().get(url).status_code, 401)
             image = client.get(url)
             self.assertEqual(image.status_code, 200)
             self.assertEqual(image["Content-Type"], "image/jpeg")

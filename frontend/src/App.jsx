@@ -10,6 +10,7 @@ import LoadingSkeleton from "./components/LoadingSkeleton";
 import Dashboard from "./pages/Dashboard";
 import DriverProfiles from "./pages/DriverProfiles";
 import AddDriver from "./pages/AddDriver";
+import MyProfile from "./pages/MyProfile";
 import JeepneyUnits from "./pages/JeepneyUnits";
 import JeepneyRoutes from "./pages/JeepneyRoutes";
 import DailyCloseout from "./pages/DailyCloseout";
@@ -26,7 +27,7 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     const expire = () => {
-      api("session/").then(setSession).catch(() => setSession({ username: null }));
+      setSession({ username: null });
     };
     window.addEventListener("session-expired", expire);
     api("session/", { signal: controller.signal }).then(setSession).catch((error) => {
@@ -62,8 +63,9 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/register" element={session.username ? <Navigate to="/" replace /> : <DriverPortal onRegister={setSession} />} />
-        <Route element={session.role === "driver" ? <Outlet context={{ ...session, signOut }} /> : <Navigate to="/" replace />}>
+        <Route element={session.username && session.role === "driver" ? <Outlet context={{ ...session, signOut }} /> : <Navigate to="/" replace />}>
           <Route path="/driver" element={<DriverPortal />} />
+          <Route path="/driver/profile" element={<MyProfile driver />} />
           <Route path="/driver/boundaries" element={<DriverPortal view="balance" />} />
           <Route path="/driver/jeepneys" element={<DriverPortal view="borrow" />} />
           <Route path="/driver/map" element={<LiveTracking driverView />} />
@@ -72,11 +74,12 @@ function App() {
           ? <Navigate to={session.role === "driver" ? "/driver" : "/dashboard"} replace />
           : <Login onLogin={setSession} />}
         />
-        <Route element={session.username && session.role !== "driver"
+        <Route element={session.username && session.role === "operator"
           ? <Outlet context={{ username: session.username, signOut }} />
           : <Navigate to="/" replace />}
         >
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/profile" element={<MyProfile />} />
           <Route path="/drivers" element={<DriverProfiles />} />
           <Route path="/drivers/add" element={<AddDriver key="add" />} />
           <Route path="/drivers/:id/edit" element={<AddDriver key="edit" />} />
